@@ -1,0 +1,11 @@
+# Runtime user data & logs
+data/
+dist/
+gg.exe
+Iniciar gg.bat
+assets/audio_pack/
+*.user
+*.suo
+*.log
+.DS_Store
+Thumbs.db

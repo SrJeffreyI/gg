@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gg — Painel Inteligente de Otimização para Windows 10 &amp; 11</title>
+  <meta name="description" content="Painel portátil para Windows 10/11 com visual ggOS, Contador de FPS ETW zero-injeção, Áudio Competitivo Passos Pro, Trava Anti-Reset de Cores, Drivers WHQL e atualização automática." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%23191919' stroke='%2352525B' stroke-width='2'/%3E%3Ctext x='18' y='24' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-weight='800' font-size='17' fill='%23F4F4F5'%3Egg%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #141414;
+      --bg-card: #1C1C1E;
+      --bg-elev: #242427;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hi: rgba(255, 255, 255, 0.24);
+      --text: #F4F4F5;
+      --muted: #A1A1AA;
+      --dim: #71717A;
+      --emerald: #22C55E;
+      --cyan: #E4E4E7;
+      --amber: #F59E0B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      background-image:
+        radial-gradient(circle at 20% -5%, rgba(255,255,255,0.06), transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(34,197,94,0.06), transparent 38%);
+    }
+    .mono { font-family: "Cascadia Code", "Consolas", monospace; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Navbar */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(17, 17, 19, 0.85);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 68px; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: linear-gradient(145deg, #242426, #111113);
+      border: 1px solid #4D4D52;
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 16px; letter-spacing: -0.5px;
+    }
+    .brand-meta strong { display: block; font-size: 16px; line-height: 1.1; }
+    .brand-meta span { font-size: 11px; color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; color: var(--muted); }
+    .nav-links a:hover { color: #FFF; }
+    .nav-cta { display: flex; align-items: center; gap: 10px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      border: 1px solid var(--border); cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: #F4F4F5; color: #111113; border-color: #FFFFFF;
+      box-shadow: 0 8px 24px rgba(255, 255, 255, 0.12);
+    }
+    .btn-primary:hover { background: #FFFFFF; }
+    .btn-secondary { background: var(--bg-elev); color: var(--text); border-color: var(--border-hi); }
+    .btn-secondary:hover { background: #2E2E32; }
+    .btn-lg { padding: 13px 24px; font-size: 15px; border-radius: 12px; }
+
+    /* Hero */
+    .hero { padding: 78px 0 56px; text-align: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.11);
+      border: 1px solid rgba(34, 197, 94, 0.28);
+      color: #4ADE80; font-size: 12.5px; font-weight: 600; margin-bottom: 22px;
+    }
+    .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .hero h1 {
+      font-size: clamp(34px, 5vw, 56px);
+      line-height: 1.08; letter-spacing: -0.03em; font-weight: 800;
+      max-width: 820px; margin: 0 auto 18px;
+    }
+    .hero p {
+      font-size: 17px; color: var(--muted); max-width: 680px; margin: 0 auto 30px;
+    }
+    .hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+    .hero-meta {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 18px;
+      font-size: 12.5px; color: var(--dim);
+    }
+    .hero-meta span strong { color: var(--muted); }
+
+    /* Metrics strip */
+    .stats-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+      margin: 26px 0 64px;
+    }
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px 20px; text-align: left;
+    }
+    .stat-card strong { display: block; font-size: 22px; margin-bottom: 3px; }
+    .stat-card span { font-size: 12.5px; color: var(--muted); }
+
+    /* Sections */
+    section { padding: 48px 0; }
+    .sec-head { margin-bottom: 28px; }
+    .sec-tag {
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--dim); margin-bottom: 6px;
+    }
+    .sec-head h2 { font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.02em; margin-bottom: 8px; }
+    .sec-head p { color: var(--muted); max-width: 680px; font-size: 15px; }
+
+    /* Features Grid */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .card:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 99px; margin-bottom: 12px;
+      background: rgba(255,255,255,0.07); color: var(--text); border: 1px solid var(--border);
+    }
+    .badge-ok { background: rgba(34,197,94,0.12); color: #4ADE80; border-color: rgba(34,197,94,0.28); }
+    .card h3 { font-size: 17px; margin-bottom: 8px; }
+    .card p { font-size: 13.8px; color: var(--muted); }
+
+    /* Release Box */
+    .release-box {
+      background: linear-gradient(180deg, #1E1E21, #17171A);
+      border: 1px solid var(--border-hi);
+      border-radius: 16px; padding: 28px;
+      display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; align-items: center;
+    }
+    .notes-pre {
+      background: #111113; border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+      font-size: 12.5px; color: var(--muted);
+      white-space: pre-wrap; max-height: 220px; overflow-y: auto;
+      margin-top: 12px;
+    }
+    .dl-stack { display: flex; flex-direction: column; gap: 10px; }
+
+    /* Steps */
+    .step-num {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(255,255,255,0.08); border: 1px solid var(--border-hi);
+      display: inline-grid; place-items: center; font-weight: 700; font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    footer {
+      margin-top: 48px; padding: 30px 0 42px;
+      border-top: 1px solid var(--border);
+      color: var(--dim); font-size: 13px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-3, .stats-strip { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .release-box { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .grid-3, .stats-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <div class="brand-icon">gg</div>
+        <div class="brand-meta">
+          <strong>gg Control Panel</strong>
+          <span>Windows 10 &amp; 11 Optimizer</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="#recursos">Recursos</a>
+        <a href="#download">Download</a>
+        <a href="#como-usar">Como Usar</a>
+        <a href="https://github.com/SrJeffreyI/gg" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn btn-primary" id="navDownloadBtn" href="https://github.com/SrJeffreyI/gg/releases/latest">Baixar Agora</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="pill">
+        <span class="pill-dot"></span>
+        <span id="heroReleasePill">Última versão: v3.3.0 • Auto-Update via GitHub Releases</span>
+      </div>
+      <h1>Performance competitiva e controle total no Windows 10 &amp; 11.</h1>
+      <p>Executável portátil único em C# (.NET nativo, zero dependências) com visual escuro ggOS, Contador de FPS ETW seguro contra anti-cheats, Áudio Competitivo Passos Pro, Trava Anti-Reset de Cores, Drivers WHQL e atualização automática em 1 clique.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" id="heroZipBtn" href="https://github.com/SrJeffreyI/gg/releases/latest">Baixar gg_Portable.zip</a>
+        <a class="btn btn-secondary btn-lg" id="heroExeBtn" href="https://github.com/SrJeffreyI/gg/releases/latest">Baixar apenas gg.exe</a>
+        <a class="btn btn-secondary btn-lg" href="https://github.com/SrJeffreyI/gg" target="_blank" rel="noopener">Código no GitHub</a>
+      </div>
+      <div class="hero-meta">
+        <span><strong>Sistema:</strong> Windows 10 &amp; 11 (x64)</span>
+        <span><strong>Tamanho:</strong> <span id="heroSizeText">~635 KB ZIP</span></span>
+        <span><strong>Downloads:</strong> <span id="heroDownloadsText">--</span></span>
+        <span><strong>Reversão:</strong> Backup automático do Registro</span>
+      </div>
+    </section>
+
+    <div class="stats-strip">
+      <div class="stat-card">
+        <strong class="mono">0% Injeção</strong>
+        <span>Contador de FPS ETW seguro para Vanguard, BattlEye e EAC</span>
+      </div>
+      <div class="stat-card">
+        <strong class="mono">6 Temas</strong>
+        <span>ggOS Escuro, OLED, Cyber Azul, Crimson, Emerald e Claro</span>
+      </div>
+      <div class="stat-card">
+        <strong class="mono">1-Clique</strong>
+        <span>Atualização automática na mesma janela via GitHub Releases</span>
+      </div>
+      <div class="stat-card">
+        <strong class="mono">100% Portátil</strong>
+        <span>Sem instaladores ou runtimes extras — funciona em qualquer ISO</span>
+      </div>
+    </div>
+
+    <section id="recursos">
+      <div class="sec-head">
+        <div class="sec-tag">Arquitetura Completa</div>
+        <h2>Tudo que você precisa em um único painel</h2>
+        <p>Desenvolvido para extrair o máximo de FPS, estabilidade e nitidez audiovisual sem sacrificar segurança ou reversibilidade.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <span class="badge badge-ok">ETW ZERO-INJEÇÃO</span>
+          <h3>Contador de FPS &amp; Overlay HUD</h3>
+          <p>Mede FPS real, Frame Time (ms), 1% Low, GPU (% / °C) e CPU (%) via ETW DXGI/D3D9/DWM. Atalho global <code class="mono">Ctrl+Shift+F</code>, 3 layouts, 4 cantos e 0% CPU quando oculto.</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-ok">EQUALIZER APO + LOUDMAX64</span>
+          <h3>Áudio Competitivo &amp; Passos Pro</h3>
+          <p>5 perfis em tempo real sem fechar o jogo (Normal, Boost, Turbo, Extremo e Passos Pro), equalizador customizado, proteção contra tiros altos e troca automática pelo Modo Jogo.</p>
+        </div>
+        <div class="card">
+          <span class="badge">NVAPI + ANTI-RESET</span>
+          <h3>Monitor, Hz &amp; Trava de Cores</h3>
+          <p>Aplica resolução e Hz máximos exatos, Digital Vibrance NVIDIA, telemetria de GPU ao vivo e Trava Anti-Reset que impede Windows/jogos/Alt+Tab de resetarem suas cores.</p>
+        </div>
+        <div class="card">
+          <span class="badge">WHQL + PCI MSI</span>
+          <h3>Drivers &amp; MSI Mode Nativo</h3>
+          <p>Busca e instala drivers oficiais do Catálogo Microsoft WHQL com HardwareID exato (SUBSYS) e atualização em lote, além de controlar PCI MSI Mode e prioridade IRQ direto no painel.</p>
+        </div>
+        <div class="card">
+          <span class="badge">CENTRAL ggOS</span>
+          <h3>Anti-Cheat, Kernel &amp; Serviços</h3>
+          <p>Controles de VBS/HVCI (Vanguard/PUBG/FACEIT), DEP/NX, Mitigações, Win32PrioritySeparation, WMI Autologgers, Auto-ISLC real, Timer 0.5 ms e limpeza de dispositivos fantasmas.</p>
+        </div>
+        <div class="card">
+          <span class="badge">AUTO-UPDATE + SUPORTE</span>
+          <h3>Atualização Instantânea &amp; Logs</h3>
+          <p>Todos os PCs recebem novas versões direto do GitHub Releases com troca atômica na mesma janela, mais aba Suporte &amp; Logs com auto-diagnóstico de 8 pontos e captura automática de erros.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="release-box">
+        <div>
+          <span class="badge badge-ok" id="relTagBadge">Release v3.3.0</span>
+          <h2 id="relTitle" style="font-size:26px;margin-bottom:6px">gg — Última Versão Oficial</h2>
+          <p style="color:var(--muted);font-size:14px" id="relDate">Carregando dados ao vivo da API do GitHub...</p>
+          <div class="notes-pre mono" id="relNotes">Consultando notas da versão mais recente em github.com/SrJeffreyI/gg...</div>
+        </div>
+        <div class="dl-stack">
+          <a class="btn btn-primary btn-lg" id="boxZipBtn" href="https://github.com/SrJeffreyI/gg/releases/latest">Baixar gg_Portable.zip (Recomendado)</a>
+          <a class="btn btn-secondary" id="boxExeBtn" href="https://github.com/SrJeffreyI/gg/releases/latest">Baixar gg.exe (Executável Único)</a>
+          <a class="btn btn-secondary" id="boxAllRelBtn" href="https://github.com/SrJeffreyI/gg/releases" target="_blank" rel="noopener">Ver Histórico de Versões</a>
+          <p style="font-size:12px;color:var(--dim);margin-top:4px">O pacote <code class="mono">gg_Portable.zip</code> já inclui o <code class="mono">gg.exe</code> + <code class="mono">assets\LoudMax64.dll</code> para Áudio Competitivo.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="como-usar">
+      <div class="sec-head">
+        <div class="sec-tag">Início Rápido</div>
+        <h2>Pronto para rodar em menos de 30 segundos</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="step-num">1</div>
+          <h3>Extraia o pacote portátil</h3>
+          <p>Baixe o <code class="mono">gg_Portable.zip</code> e extraia em uma pasta dedicada, como <code class="mono">C:\gg\</code>.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">2</div>
+          <h3>Execute o gg.exe</h3>
+          <p>Ele já solicita Modo Administrador automaticamente e abre a interface local protegida em <code class="mono">127.0.0.1</code>.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">3</div>
+          <h3>Atualize em 1 clique</h3>
+          <p>Sempre que sair uma melhoria nova no GitHub, basta clicar em <strong>Aplicar Atualização</strong> no topo — sem baixar manualmente de novo.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span><strong>gg Control Panel</strong> — Projeto mantido por <a href="https://github.com/SrJeffreyI" target="_blank" rel="noopener" style="text-decoration:underline">SrJeffreyI</a></span>
+    <span>Windows 10 &amp; 11 (x64) • Código aberto em <a href="https://github.com/SrJeffreyI/gg" target="_blank" rel="noopener" style="text-decoration:underline">github.com/SrJeffreyI/gg</a></span>
+  </footer>
+
+  <script>
+    (async function loadLatestRelease() {
+      try {
+        const res = await fetch('https://api.github.com/repos/SrJeffreyI/gg/releases/latest', {
+          headers: { 'Accept': 'application/vnd.github+json' }
+        });
+        if (!res.ok) return;
+        const rel = await res.json();
+        const tag = rel.tag_name || 'v3.3.0';
+        const assets = rel.assets || [];
+        const zip = assets.find(a => a.name.toLowerCase() === 'gg_portable.zip');
+        const exe = assets.find(a => a.name.toLowerCase() === 'gg.exe');
+        const totalDl = assets.reduce((acc, a) => acc + (a.download_count || 0), 0);
+
+        document.getElementById('heroReleasePill').textContent = `Última versão: ${tag} • Auto-Update via GitHub Releases`;
+        document.getElementById('relTagBadge').textContent = `Release ${tag}`;
+        document.getElementById('relTitle').textContent = rel.name || `gg ${tag}`;
+        if (rel.published_at) {
+          const dt = new Date(rel.published_at);
+          document.getElementById('relDate').textContent = `Publicado em ${dt.toLocaleDateString('pt-BR')} • ${totalDl} download(s)`;
+        }
+        document.getElementById('heroDownloadsText').textContent = totalDl;
+        document.getElementById('relNotes').textContent = rel.body || 'Versão mais recente pronta para download.';
+
+        if (zip) {
+          const kb = Math.round((zip.size || 0) / 1024);
+          document.getElementById('heroSizeText').textContent = `${kb} KB ZIP`;
+          document.getElementById('heroZipBtn').href = zip.browser_download_url;
+          document.getElementById('boxZipBtn').href = zip.browser_download_url;
+          document.getElementById('navDownloadBtn').href = zip.browser_download_url;
+        }
+        if (exe) {
+          document.getElementById('heroExeBtn').href = exe.browser_download_url;
+          document.getElementById('boxExeBtn').href = exe.browser_download_url;
+        }
+      } catch { }
+    })();
+  </script>
+</body>
+</html>
