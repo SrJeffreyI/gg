@@ -10,6 +10,18 @@ O **gg** é um painel portátil e nativo em C# (.NET Framework 4.x x64, zero dep
 
 ---
 
+## 📸 Capturas de Tela (`v3.4.1`)
+
+| Visão Geral & Telemetria em Tempo Real | Central ggOS (Anti-Cheat, Setup & Suporte) |
+| :---: | :---: |
+| ![Visão Geral](./screenshots/01_visao_geral.png) | ![Central ggOS](./screenshots/02_central_ggos.png) |
+
+| Otimizações do Windows (Controle Granular) | Áudio Competitivo (Equalizer APO + LoudMax64) |
+| :---: | :---: |
+| ![Otimizações do Windows](./screenshots/03_otimizacoes.png) | ![Áudio Competitivo](./screenshots/04_audio_competitivo.png) |
+
+---
+
 ## Principais Recursos
 
 - **Atualização Automática via GitHub Releases (Sem Fechar a Janela):** qualquer PC com o `gg` detecta novas versões automaticamente, baixa o pacote, faz troca atômica do executável na mesma porta e recarrega a mesma janela preservando todas as configurações.
