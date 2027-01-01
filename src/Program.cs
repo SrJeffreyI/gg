@@ -6,6 +6,7 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -27,6 +28,48 @@ namespace VeloxOptimizer
         private static HashSet<string> _pendingRebootReasons = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static string _baseUrl = "";
         private static NotifyIcon _trayIcon = null;
+        private static Mutex _instanceMutex = null;
+        private static EventWaitHandle _activateEvent = null;
+        private const string SingleInstanceMutexName = @"Local\ggControlPanel_SingleInstance_v1";
+        private const string SingleInstanceEventName = @"Local\ggControlPanel_ActivateEvent_v1";
+
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool BringWindowToTop(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool AllowSetForegroundWindow(int dwProcessId);
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+        [DllImport("kernel32.dll")]
+        private static extern uint GetCurrentThreadId();
 
         public static void MarkRebootPending(string reason)
         {
@@ -60,8 +103,143 @@ namespace VeloxOptimizer
                 try { DisplayEngine.Shutdown(); } catch { }
                 try { if (_trayIcon != null) { _trayIcon.Visible = false; _trayIcon.Dispose(); } } catch { }
                 try { if (_listener != null) _listener.Stop(); } catch { }
+                ReleaseSingleInstanceHandles();
                 Environment.Exit(0);
             });
+        }
+
+        private static void ReleaseSingleInstanceHandles()
+        {
+            try { if (_activateEvent != null) { _activateEvent.Close(); _activateEvent = null; } } catch { }
+            try { if (_instanceMutex != null) { _instanceMutex.ReleaseMutex(); _instanceMutex.Dispose(); _instanceMutex = null; } } catch { }
+        }
+
+        private static bool AcquireSingleInstanceOrActivateExisting(bool restarting, bool skipSingleInstance)
+        {
+            if (skipSingleInstance) return true;
+            try
+            {
+                bool createdNew;
+                _instanceMutex = new Mutex(true, SingleInstanceMutexName, out createdNew);
+
+                if (!createdNew && restarting)
+                {
+                    // Auto-update restart: wait briefly for the previous gg.exe to release the mutex
+                    try
+                    {
+                        createdNew = _instanceMutex.WaitOne(6000, false);
+                    }
+                    catch (AbandonedMutexException)
+                    {
+                        createdNew = true;
+                    }
+                }
+
+                if (!createdNew)
+                {
+                    // Already running! Allow existing process to take foreground and wake it up to focus/open the panel
+                    try { AllowSetForegroundWindow(-1); } catch { }
+                    try
+                    {
+                        using (EventWaitHandle ev = EventWaitHandle.OpenExisting(SingleInstanceEventName))
+                        {
+                            ev.Set();
+                        }
+                    }
+                    catch { }
+                    try { _instanceMutex.Dispose(); _instanceMutex = null; } catch { }
+                    return false;
+                }
+
+                _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, SingleInstanceEventName);
+                Thread watcher = new Thread(delegate()
+                {
+                    while (_running && _activateEvent != null)
+                    {
+                        try
+                        {
+                            if (_activateEvent.WaitOne(1000))
+                            {
+                                if (!_running) break;
+                                FocusOrLaunchAppWindow(_baseUrl);
+                            }
+                        }
+                        catch
+                        {
+                            if (!_running) break;
+                            Thread.Sleep(500);
+                        }
+                    }
+                });
+                watcher.IsBackground = true;
+                watcher.Start();
+                return true;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        private static IntPtr FindExistingPanelWindow()
+        {
+            IntPtr found = IntPtr.Zero;
+            try
+            {
+                EnumWindows(delegate(IntPtr hWnd, IntPtr lParam)
+                {
+                    if (!IsWindowVisible(hWnd)) return true;
+                    StringBuilder sb = new StringBuilder(256);
+                    int len = GetWindowText(hWnd, sb, sb.Capacity);
+                    if (len <= 0) return true;
+                    string title = sb.ToString();
+                    if (title.StartsWith("gg — Painel", StringComparison.OrdinalIgnoreCase) ||
+                        title.StartsWith("gg - Painel", StringComparison.OrdinalIgnoreCase))
+                    {
+                        found = hWnd;
+                        return false;
+                    }
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch { }
+            return found;
+        }
+
+        private static void FocusOrLaunchAppWindow(string url)
+        {
+            try
+            {
+                IntPtr existing = FindExistingPanelWindow();
+                if (existing != IntPtr.Zero)
+                {
+                    const int SW_SHOW = 5;
+                    const int SW_RESTORE = 9;
+                    IntPtr fg = GetForegroundWindow();
+                    uint dummy;
+                    uint fgThread = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out dummy) : 0;
+                    uint curThread = GetCurrentThreadId();
+                    bool attached = false;
+                    if (fgThread != 0 && fgThread != curThread)
+                    {
+                        attached = AttachThreadInput(curThread, fgThread, true);
+                    }
+                    try
+                    {
+                        ShowWindow(existing, IsIconic(existing) ? SW_RESTORE : SW_SHOW);
+                        BringWindowToTop(existing);
+                        SetForegroundWindow(existing);
+                    }
+                    finally
+                    {
+                        if (attached) AttachThreadInput(curThread, fgThread, false);
+                    }
+                    return;
+                }
+            }
+            catch { }
+            if (!string.IsNullOrEmpty(url))
+                LaunchAppWindow(url);
         }
 
         [STAThread]
@@ -80,6 +258,13 @@ namespace VeloxOptimizer
                 else if (a == "--tray" || a == "--minimized") startTrayOnly = true;
                 else if (a == "--restarting") restarting = true;
                 else if (a.StartsWith("--port=")) int.TryParse(a.Substring(7), out customPort);
+            }
+
+            // Enforce single instance (clicking desktop shortcut while minimized/in tray focuses or opens existing instance!)
+            bool skipSingleInstance = noBrowser && customPort > 0;
+            if (!AcquireSingleInstanceOrActivateExisting(restarting, skipSingleInstance))
+            {
+                return;
             }
 
             _uiDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ui");
@@ -144,6 +329,14 @@ namespace VeloxOptimizer
                 {
                     if (!_running) break;
                 }
+            }
+        }
+
+        public static void InvalidateHardwareCache()
+        {
+            lock (_scanLock)
+            {
+                _cachedHardware = null;
             }
         }
 
@@ -795,15 +988,26 @@ namespace VeloxOptimizer
 
             if (path == "/api/drivers/status")
             {
-                HardwareProfile hw = GetOrScanHardware(false);
-                WriteJson(res, 200, DriverEngine.GetStatus(hw));
+                bool forceRefresh = string.Equals(req.QueryString["refresh"], "1", StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(req.QueryString["refresh"], "true", StringComparison.OrdinalIgnoreCase);
+                string gpuPnpId = req.QueryString["gpuPnpId"] ?? "";
+                HardwareProfile hw = GetOrScanHardware(forceRefresh);
+                WriteJson(res, 200, DriverEngine.GetStatus(hw, gpuPnpId));
                 return;
             }
 
             if (path == "/api/drivers/check-online")
             {
+                string gpuPnpId = GetStr(payload, "gpuPnpId");
+                bool gpuOnly = GetBool(payload, "gpuOnly", false);
                 HardwareProfile hw = GetOrScanHardware(false);
-                WriteJson(res, 200, DriverEngine.CheckOnlineUpdates(hw));
+                WriteJson(res, 200, DriverEngine.CheckOnlineUpdates(hw, gpuPnpId, gpuOnly));
+                return;
+            }
+
+            if (path == "/api/drivers/scan-progress")
+            {
+                WriteJson(res, 200, DriverEngine.GetScanProgress());
                 return;
             }
 
@@ -822,10 +1026,28 @@ namespace VeloxOptimizer
                 return;
             }
 
+            if (path == "/api/drivers/cancel-download")
+            {
+                WriteJson(res, 200, DriverEngine.CancelCurrentDownload());
+                return;
+            }
+
+            if (path == "/api/drivers/clear-progress")
+            {
+                WriteJson(res, 200, DriverEngine.ClearDownloadProgress());
+                return;
+            }
+
+            if (path == "/api/drivers/open-file")
+            {
+                bool launch = GetBool(payload, "launch", false);
+                WriteJson(res, 200, DriverEngine.OpenDownloadedFileOrFolder(launch));
+                return;
+            }
+
             if (path == "/api/drivers/install-wu")
             {
                 ActionResult r = DriverEngine.InstallWindowsUpdateDrivers();
-                r.Data = DriverEngine.GetStatus(GetOrScanHardware(false));
                 WriteJson(res, 200, r);
                 return;
             }
@@ -836,9 +1058,10 @@ namespace VeloxOptimizer
                 string fullHw = GetStr(payload, "fullHardwareId");
                 string devName = GetStr(payload, "deviceName");
                 string instVer = GetStr(payload, "installedVersion");
+                string instDate = GetStr(payload, "installedDate");
                 string prov = GetStr(payload, "provider");
                 HardwareProfile hw = GetOrScanHardware(false);
-                List<CatalogDriverItem> cands = DriverEngine.SearchCatalogForDevice(hwid, devName, instVer, prov, hw, fullHw);
+                List<CatalogDriverItem> cands = DriverEngine.SearchCatalogForDevice(hwid, devName, instVer, prov, hw, fullHw, instDate);
                 WriteJson(res, 200, ActionResult.Ok(cands.Count + " pacote(s) WHQL encontrados", cands));
                 return;
             }
@@ -1365,7 +1588,7 @@ namespace VeloxOptimizer
                     _trayIcon.Text = "gg — Painel de Otimização ggOS";
 
                     ContextMenuStrip menu = new ContextMenuStrip();
-                    menu.Items.Add("Abrir Painel gg", null, (s, e) => LaunchAppWindow(_baseUrl));
+                    menu.Items.Add("Abrir Painel gg", null, (s, e) => FocusOrLaunchAppWindow(_baseUrl));
                     menu.Items.Add(new ToolStripSeparator());
                     menu.Items.Add("Limpar RAM (Standby List)", null, (s, e) => ThreadPool.QueueUserWorkItem(delegate { CleanerEngine.FlushStandbyMemory(); }));
                     menu.Items.Add("Mostrar / Ocultar Contador de FPS (Ctrl+Shift+F)", null, (s, e) => ThreadPool.QueueUserWorkItem(delegate { FpsOverlayEngine.SetEnabled(!FpsOverlayEngine.IsActive); }));
@@ -1388,11 +1611,12 @@ namespace VeloxOptimizer
                         try { DisplayEngine.Shutdown(); } catch { }
                         try { _trayIcon.Visible = false; _trayIcon.Dispose(); } catch { }
                         try { _listener.Stop(); } catch { }
+                        ReleaseSingleInstanceHandles();
                         Environment.Exit(0);
                     });
 
                     _trayIcon.ContextMenuStrip = menu;
-                    _trayIcon.DoubleClick += (s, e) => LaunchAppWindow(_baseUrl);
+                    _trayIcon.DoubleClick += (s, e) => FocusOrLaunchAppWindow(_baseUrl);
                     _trayIcon.Visible = true;
                     Application.Run();
                 }

@@ -33,8 +33,11 @@ const state = {
   svcSearch: '',
   profilesData: null,
   driversStatus: null,
+  selectedGpuPnpId: '',
   sysDriverCat: 'Todos',
+  sysDriverSearch: '',
   dlPollTimer: null,
+  scanPollTimer: null,
   ggosStatus: null,
   ggosTab: 'anticheat',
   ggosToolSearch: '',
@@ -1258,9 +1261,14 @@ function confirmRestoreServices() {
 }
 
 // === DRIVERS & GPU (DRIVER-ONLY + ONLINE UPDATER) ===
-async function loadDriversStatus() {
+async function loadDriversStatus(forceRefresh = false, gpuPnpId = '') {
   try {
-    const data = await api('/api/drivers/status');
+    if (gpuPnpId) state.selectedGpuPnpId = gpuPnpId;
+    const qs = [];
+    if (forceRefresh) qs.push('refresh=1');
+    if (state.selectedGpuPnpId) qs.push('gpuPnpId=' + encodeURIComponent(state.selectedGpuPnpId));
+    const url = '/api/drivers/status' + (qs.length > 0 ? '?' + qs.join('&') : '');
+    const data = await api(url);
     state.driversStatus = data;
     renderDriversView();
   } catch (err) {
@@ -1268,48 +1276,151 @@ async function loadDriversStatus() {
   }
 }
 
+async function selectDetectedGpu(pnpId) {
+  state.selectedGpuPnpId = pnpId || '';
+  await loadDriversStatus(false, state.selectedGpuPnpId);
+}
+
 function renderDriversView() {
   const data = state.driversStatus;
   if (!data) return;
   const g = data.Gpu;
+  const gpus = data.DetectedGpus || [];
 
   if (g) {
     document.getElementById('drvGpuVendorBadge').textContent = g.Vendor || 'GPU';
+
+    const famBadge = document.getElementById('drvGpuFamilyBadge');
+    if (famBadge) {
+      if (g.ModelFamily) {
+        famBadge.textContent = g.ModelFamily;
+        famBadge.style.display = 'inline-flex';
+      } else {
+        famBadge.style.display = 'none';
+      }
+    }
+
+    const vramBadge = document.getElementById('drvGpuVramBadge');
+    if (vramBadge) {
+      if (g.VramGb && g.VramGb > 0) {
+        vramBadge.textContent = g.VramGb.toFixed(1).replace('.0', '') + ' GB VRAM';
+        vramBadge.style.display = 'inline-flex';
+      } else {
+        vramBadge.style.display = 'none';
+      }
+    }
+
+    const formBadge = document.getElementById('drvGpuFormBadge');
+    if (formBadge) {
+      if (g.FormFactor) {
+        formBadge.textContent = g.FormFactor;
+        formBadge.style.display = 'inline-flex';
+      } else {
+        formBadge.style.display = 'none';
+      }
+    }
+
     const modeBadge = document.getElementById('drvInstallModeBadge');
     modeBadge.textContent = g.InstallMode || 'Driver Detectado';
-    modeBadge.className = 'badge ' + (g.IsDriverOnly ? 'badge-emerald' : 'badge-amber');
+    modeBadge.className = 'badge ' + (g.IsBasicDriver ? 'badge-rose' : (g.IsDriverOnly ? 'badge-emerald' : 'badge-amber'));
 
     document.getElementById('drvGpuName').textContent = g.GpuName || 'Placa de Vídeo';
-    document.getElementById('drvRawInfo').textContent = `Build WMI ${g.RawDriverVersion || 'N/D'} • Data: ${g.DriverDate || 'N/D'} • NVAPI: ${g.NvApiAvailable ? 'Ativo' : 'N/A'}`;
+
+    const rawParts = [];
+    if (g.MatchedModelName) rawParts.push('Modelo: ' + g.MatchedModelName);
+    if (g.ShortHardwareId) rawParts.push(g.ShortHardwareId);
+    if (g.RawDriverVersion) rawParts.push('Build ' + g.RawDriverVersion);
+    rawParts.push('NVAPI: ' + (g.NvApiAvailable ? 'Ativo' : 'N/A'));
+    document.getElementById('drvRawInfo').textContent = rawParts.join(' • ');
+
+    // Multi-GPU selector pills
+    const selRow = document.getElementById('drvGpuSelectorRow');
+    if (selRow) {
+      if (gpus.length > 1) {
+        selRow.style.display = 'flex';
+        selRow.innerHTML = gpus.map(opt => `
+          <button class="chip ${opt.IsPrimary ? 'active' : ''}" onclick="selectDetectedGpu('${escapeJsAttr(opt.PnpDeviceId)}')">
+            ${opt.IsDedicated ? '★ ' : ''}${escapeHtml(opt.Name)}${opt.VramGb > 0 ? ' (' + opt.VramGb.toFixed(0) + 'GB)' : ''}
+          </button>
+        `).join('');
+      } else {
+        selRow.style.display = 'none';
+        selRow.innerHTML = '';
+      }
+    }
+
     document.getElementById('drvInstalledVer').textContent = g.FriendlyVersion || 'N/D';
+    const instSub = document.getElementById('drvInstalledDateSub');
+    if (instSub) {
+      instSub.textContent = g.DriverDate && g.DriverDate !== 'N/D'
+        ? `${g.DriverDate}${g.DriverAgeDays > 0 ? ' (' + g.DriverAgeDays + 'd)' : ''}`
+        : 'Data N/D';
+    }
+
     document.getElementById('drvShaderMb').textContent = (g.ShaderCacheMb || 0).toFixed(1) + ' MB';
+    const srcSub = document.getElementById('drvSourceSub');
+    if (srcSub) srcSub.textContent = g.LatestSource || (g.IsDedicated ? 'GPU Dedicada' : 'GPU Integrada');
 
     const latEl = document.getElementById('drvLatestVer');
+    const latSub = document.getElementById('drvLatestMetaSub');
     if (g.OnlineChecked && g.LatestVersion) {
       latEl.textContent = g.LatestVersion;
       latEl.className = 'mono ' + (g.UpdateAvailable ? 'amber-text' : 'emerald-text');
+      if (latSub) {
+        const meta = [];
+        if (g.LatestReleaseDate) meta.push(g.LatestReleaseDate);
+        if (g.LatestFileSize) meta.push(g.LatestFileSize);
+        latSub.textContent = meta.length > 0 ? meta.join(' • ') : (g.UpdateAvailable ? 'Atualização disponível' : 'Atualizado');
+      }
     } else {
       latEl.textContent = 'Clique em Buscar';
       latEl.className = 'mono muted-sm';
+      if (latSub) latSub.textContent = 'Servidor Oficial + WHQL';
     }
 
     if (g.OnlineStatusMessage) {
       document.getElementById('drvOnlineMsg').textContent = g.OnlineStatusMessage;
     }
 
+    const relBox = document.getElementById('drvReleaseSummary');
+    if (relBox) {
+      if (g.OnlineChecked && g.LatestReleaseSummary) {
+        relBox.style.display = 'block';
+        relBox.innerHTML = `<strong>${escapeHtml(g.LatestDriverName || 'Notas da Versão')}:</strong> ${escapeHtml(g.LatestReleaseSummary)}`;
+      } else {
+        relBox.style.display = 'none';
+      }
+    }
+
     const dlBtn = document.getElementById('btnDownloadGpuDriver');
-    if (g.OnlineChecked && g.LatestDownloadUrl && g.LatestDownloadUrl.toLowerCase().endsWith('.exe')) {
+    const hasExeUrl = g.OnlineChecked && g.LatestDownloadUrl && g.LatestDownloadUrl.toLowerCase().endsWith('.exe');
+    const hasCatId = g.OnlineChecked && !!g.LatestCatalogUpdateId;
+    if (hasExeUrl) {
       dlBtn.style.display = 'inline-flex';
       dlBtn.textContent = g.UpdateAvailable
-        ? `Baixar & Instalar v${g.LatestVersion}`
+        ? `Baixar & Instalar v${g.LatestVersion}${g.LatestFileSize ? ' (' + g.LatestFileSize + ')' : ''}`
         : `Baixar Instalador Oficial v${g.LatestVersion}`;
+    } else if (hasCatId) {
+      dlBtn.style.display = 'inline-flex';
+      dlBtn.textContent = g.UpdateAvailable
+        ? `Baixar & Instalar WHQL v${g.LatestVersion}`
+        : `Reinstalar WHQL v${g.LatestVersion}`;
     } else {
       dlBtn.style.display = 'none';
     }
   }
 
-  // Download progress bar
+  // Live Download & Installation Progress Card (auto-resume polling if active!)
   renderDriverDownloadProgress(data.Download);
+  if (data.Download && data.Download.Active && !state.dlPollTimer) {
+    startDriverDownloadPolling(false);
+  }
+
+  // Live Scan Progress (auto-resume polling if active!)
+  if (data.ScanProgress && data.ScanProgress.Active) {
+    renderDriverScanProgress(data.ScanProgress);
+    if (!state.scanPollTimer) startDriverScanPolling();
+  }
 
   // Microsoft Update Catalog & Windows Update Drivers
   const catList = data.CatalogUpdates || [];
@@ -1401,18 +1512,35 @@ function renderDriversView() {
     <button class="chip ${state.sysDriverCat === c ? 'active' : ''}" onclick="setSysDriverCat('${escapeHtml(c)}')">${escapeHtml(c)}</button>
   `).join('');
 
-  const filtered = sys.filter(d => state.sysDriverCat === 'Todos' || d.Category === state.sysDriverCat);
+  const q = (state.sysDriverSearch || '').trim().toLowerCase();
+  const filtered = sys.filter(d => {
+    const catOk = state.sysDriverCat === 'Todos' || d.Category === state.sysDriverCat;
+    if (!catOk) return false;
+    if (!q) return true;
+    const hay = `${d.DeviceName || ''} ${d.Provider || ''} ${d.HardwareId || ''} ${d.Version || ''} ${d.Category || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+
   const tbody = document.getElementById('sysDriversTableBody');
   const masterChk = document.getElementById('chkAllSysDrivers');
   if (masterChk) masterChk.checked = false;
 
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:18px" class="muted-sm">Nenhum driver encontrado para o filtro atual.</td></tr>`;
+    updateSysDriverSelectionCount();
+    return;
+  }
+
   tbody.innerHTML = filtered.map(d => {
     const origIdx = sys.indexOf(d);
     const stCls = d.Status === 'Recente' ? 'badge-emerald' : (d.Status === 'Verificar' ? 'badge-amber' : 'badge-rose');
-    const canCatalog = d.Category !== 'Vídeo / GPU' && !!d.HardwareId;
+    const canCatalog = !!d.HardwareId;
     let actBtn = '';
     if (d.Category === 'Vídeo / GPU') {
-      actBtn = `<button class="btn btn-secondary btn-sm" onclick="checkDriversOnline()">Verificar GPU</button>`;
+      actBtn = `
+        <button class="btn btn-secondary btn-sm" onclick="checkDriversOnline(true)">Oficial GPU</button>
+        ${d.HardwareId ? `<button class="btn btn-ghost btn-sm" style="margin-left:4px" onclick="openCatalogDriverModal(${origIdx})">WHQL</button>` : ''}
+      `;
     } else if (d.HardwareId) {
       const btnCls = d.Status === 'Antigo' ? 'btn-primary' : (d.Status === 'Verificar' ? 'btn-secondary' : 'btn-ghost');
       actBtn = `<button class="btn ${btnCls} btn-sm" onclick="openCatalogDriverModal(${origIdx})">Buscar / Instalar</button>`;
@@ -1422,7 +1550,7 @@ function renderDriversView() {
     return `
       <tr>
         <td style="text-align:center">
-          ${canCatalog ? `<input type="checkbox" class="sys-drv-chk" data-idx="${origIdx}" data-status="${escapeHtml(d.Status)}" onchange="updateSysDriverSelectionCount()" style="width:15px;height:15px;accent-color:var(--cyan);cursor:pointer" />` : ''}
+          ${canCatalog && d.Category !== 'Vídeo / GPU' ? `<input type="checkbox" class="sys-drv-chk" data-idx="${origIdx}" data-status="${escapeHtml(d.Status)}" onchange="updateSysDriverSelectionCount()" style="width:15px;height:15px;accent-color:var(--cyan);cursor:pointer" />` : ''}
         </td>
         <td><span class="badge badge-cyan">${escapeHtml(d.Category)}</span></td>
         <td>
@@ -1438,6 +1566,11 @@ function renderDriversView() {
     `;
   }).join('');
   updateSysDriverSelectionCount();
+}
+
+function setSysDriverSearch(val) {
+  state.sysDriverSearch = val || '';
+  renderDriversView();
 }
 
 function updateCatalogSelectionCount() {
@@ -1476,7 +1609,7 @@ async function runBatchCatalogInstall(items) {
   const res = await api('/api/drivers/catalog-install-batch', 'POST', { items });
   showToast(res.Message, res.Success ? 'ok' : 'err');
   if (res.Success) {
-    startDriverDownloadPolling();
+    startDriverDownloadPolling(true);
   }
 }
 
@@ -1510,7 +1643,14 @@ async function openBatchCatalogSearchModal() {
   document.querySelectorAll('.sys-drv-chk:checked').forEach(chk => {
     const d = sys[parseInt(chk.dataset.idx, 10)];
     if (d && d.HardwareId) {
-      devices.push({ hardwareId: d.HardwareId, fullHardwareId: d.FullHardwareId || '', deviceName: d.DeviceName, installedVersion: d.RawVersion || d.Version, provider: d.Provider });
+      devices.push({
+        hardwareId: d.HardwareId,
+        fullHardwareId: d.FullHardwareId || '',
+        deviceName: d.DeviceName,
+        installedVersion: d.RawVersion || d.Version,
+        installedDate: d.Date || '',
+        provider: d.Provider
+      });
     }
   });
   if (devices.length === 0) { showToast('Selecione ao menos um driver na tabela.', 'err'); return; }
@@ -1604,6 +1744,7 @@ async function openCatalogDriverModal(sysIdx) {
       fullHardwareId: d.FullHardwareId || '',
       deviceName: d.DeviceName,
       installedVersion: d.RawVersion || d.Version,
+      installedDate: d.Date || '',
       provider: d.Provider
     });
     const list = res.Data || [];
@@ -1658,22 +1799,52 @@ async function installCatalogDriver(updateId, title, version) {
   const res = await api('/api/drivers/catalog-install', 'POST', { updateId, title, version });
   showToast(res.Message, res.Success ? 'ok' : 'err');
   if (res.Success) {
-    startDriverDownloadPolling();
+    startDriverDownloadPolling(true);
   }
 }
 
-function startDriverDownloadPolling() {
+function startDriverDownloadPolling(scrollIntoView = false) {
   if (state.dlPollTimer) clearInterval(state.dlPollTimer);
-  state.dlPollTimer = setInterval(async () => {
-    const p = await api('/api/drivers/download-progress');
-    renderDriverDownloadProgress(p);
-    if (!p.Active) {
-      clearInterval(state.dlPollTimer);
-      state.dlPollTimer = null;
-      showToast(p.StatusText || (p.Completed ? 'Driver instalado com sucesso!' : 'Falha no processo.'), p.Completed ? 'ok' : 'err');
-      if (p.Completed) loadDriversStatus();
-    }
-  }, 750);
+  const pollOnce = async () => {
+    try {
+      const p = await api('/api/drivers/download-progress');
+      renderDriverDownloadProgress(p);
+      if (scrollIntoView) {
+        scrollIntoView = false;
+        const box = document.getElementById('drvDownloadBox');
+        if (box) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      if (!p.Active) {
+        clearInterval(state.dlPollTimer);
+        state.dlPollTimer = null;
+        const kind = p.Completed ? 'ok' : (p.Cancelled ? 'warn' : 'err');
+        showToast(p.StatusText || (p.Completed ? 'Driver instalado com sucesso!' : 'Processo encerrado.'), kind);
+        loadDriversStatus(true);
+      }
+    } catch { }
+  };
+  pollOnce();
+  state.dlPollTimer = setInterval(pollOnce, 450);
+}
+
+async function cancelDriverDownload() {
+  const res = await api('/api/drivers/cancel-download', 'POST', {});
+  showToast(res.Message, res.Success ? 'ok' : 'err');
+}
+
+async function clearDriverProgress() {
+  const res = await api('/api/drivers/clear-progress', 'POST', {});
+  if (res.Success) {
+    const box = document.getElementById('drvDownloadBox');
+    if (box) box.style.display = 'none';
+  } else {
+    showToast(res.Message, 'err');
+  }
+}
+
+async function openDriverDownloadedFile(launch) {
+  const res = await api('/api/drivers/open-file', 'POST', { launch: !!launch });
+  showToast(res.Message, res.Success ? 'ok' : 'err');
 }
 
 function setSysDriverCat(cat) {
@@ -1681,25 +1852,179 @@ function setSysDriverCat(cat) {
   renderDriversView();
 }
 
+function formatDriverEta(sec) {
+  if (!sec || sec <= 0) return '';
+  if (sec < 60) return '~' + sec + 's';
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `~${m}m ${String(s).padStart(2, '0')}s`;
+}
+
 function renderDriverDownloadProgress(dl) {
   const box = document.getElementById('drvDownloadBox');
   if (!box || !dl) return;
-  if (dl.Active || dl.Completed || dl.Failed) {
-    box.style.display = 'block';
-    document.getElementById('drvDownloadText').textContent = dl.StatusText || 'Baixando...';
-    document.getElementById('drvDownloadPct').textContent = (dl.Percent || 0) + '%';
-    document.getElementById('drvDownloadBar').style.width = (dl.Percent || 0) + '%';
-  } else {
+  const visible = dl.Active || dl.Completed || dl.Failed || dl.Cancelled;
+  if (!visible) {
     box.style.display = 'none';
+    return;
+  }
+
+  box.style.display = 'block';
+  box.className = 'card drv-progress-card' +
+    (dl.Completed ? ' state-ok' : (dl.Failed ? ' state-err' : (dl.Cancelled ? ' state-warn' : '')));
+
+  const stageBadge = document.getElementById('drvProgStageBadge');
+  if (stageBadge) {
+    stageBadge.textContent = dl.StageLabel || (dl.Active ? 'Em andamento' : (dl.Completed ? 'Concluído' : 'Encerrado'));
+    stageBadge.className = 'badge ' + (dl.Completed ? 'badge-emerald' : (dl.Failed ? 'badge-rose' : (dl.Cancelled ? 'badge-amber' : 'badge-cyan')));
+  }
+
+  const counterEl = document.getElementById('drvProgItemCounter');
+  if (counterEl) {
+    if (dl.TotalItems > 1) {
+      counterEl.style.display = 'inline-flex';
+      counterEl.textContent = `${dl.CurrentItemIndex || 1}/${dl.TotalItems}`;
+    } else {
+      counterEl.style.display = 'none';
+    }
+  }
+
+  const speedEl = document.getElementById('drvProgSpeedBadge');
+  if (speedEl) {
+    if (dl.Active && dl.Stage === 'downloading' && dl.SpeedMbPerSec > 0.05) {
+      speedEl.style.display = 'inline-flex';
+      speedEl.textContent = dl.SpeedMbPerSec.toFixed(1) + ' MB/s';
+    } else {
+      speedEl.style.display = 'none';
+    }
+  }
+
+  const etaEl = document.getElementById('drvProgEtaBadge');
+  if (etaEl) {
+    if (dl.Active && dl.Stage === 'downloading' && dl.EtaSeconds > 0) {
+      etaEl.style.display = 'inline-flex';
+      etaEl.textContent = formatDriverEta(dl.EtaSeconds);
+    } else {
+      etaEl.style.display = 'none';
+    }
+  }
+
+  const titleEl = document.getElementById('drvProgItemTitle');
+  if (titleEl) titleEl.textContent = dl.CurrentItemName || 'Driver Oficial';
+
+  // Action buttons
+  const btnCancel = document.getElementById('btnDrvCancelDl');
+  const btnClear = document.getElementById('btnDrvClearProg');
+  const btnFolder = document.getElementById('btnDrvOpenFolder');
+  const btnLaunch = document.getElementById('btnDrvLaunchFile');
+  if (btnCancel) btnCancel.style.display = (dl.Active && dl.CanCancel) ? 'inline-flex' : 'none';
+  if (btnClear) btnClear.style.display = !dl.Active ? 'inline-flex' : 'none';
+  if (btnFolder) btnFolder.style.display = (!dl.Active && dl.FilePath) ? 'inline-flex' : 'none';
+  if (btnLaunch) btnLaunch.style.display = (!dl.Active && dl.CanLaunchFile && dl.FilePath) ? 'inline-flex' : 'none';
+
+  // Track 1: Download %
+  const dlPct = Math.max(0, Math.min(100, dl.DownloadPercent || 0));
+  const dlBar = document.getElementById('drvDownloadBar');
+  const dlPctEl = document.getElementById('drvDownloadPct');
+  const dlLblEl = document.getElementById('drvDlTrackLabel');
+  const isChunkedDl = dl.Active && dl.Stage === 'downloading' && !dl.HasKnownTotalSize && dl.DownloadedMb > 0;
+
+  if (dlPctEl) {
+    dlPctEl.textContent = isChunkedDl ? (dl.DownloadedMb.toFixed(1) + ' MB') : (dlPct + '%');
+  }
+  if (dlLblEl) {
+    if (dl.TotalMb > 0) {
+      dlLblEl.textContent = `Download do pacote • ${dl.DownloadedMb.toFixed(1)} / ${dl.TotalMb.toFixed(1)} MB`;
+    } else if (dl.DownloadedMb > 0) {
+      dlLblEl.textContent = `Download do pacote • ${dl.DownloadedMb.toFixed(1)} MB recebidos`;
+    } else {
+      dlLblEl.textContent = 'Download do pacote';
+    }
+  }
+  if (dlBar) {
+    const dlColor = dl.Failed && dlPct < 100 ? 'rose' : (dlPct >= 100 ? 'emerald' : 'cyan');
+    dlBar.className = 'mini-bar-fill ' + dlColor + (isChunkedDl ? ' indeterminate' : '');
+    if (!isChunkedDl) dlBar.style.width = dlPct + '%';
+  }
+
+  // Track 2: Installation %
+  const instPct = Math.max(0, Math.min(100, dl.InstallPercent || 0));
+  const instBar = document.getElementById('drvInstallBar');
+  const instPctEl = document.getElementById('drvInstallPct');
+  const instLblEl = document.getElementById('drvInstTrackLabel');
+
+  if (instPctEl) instPctEl.textContent = instPct + '%';
+  if (instLblEl) {
+    if (dl.Stage === 'downloading' || dl.Stage === 'preparing') instLblEl.textContent = 'Instalação • Aguardando fim do download...';
+    else if (dl.Stage === 'extracting') instLblEl.textContent = 'Instalação • Extraindo pacote WHQL...';
+    else if (dl.Stage === 'installing') instLblEl.textContent = dl.Mode === 'gpu_exe' ? 'Instalação • Instalador oficial em execução...' : 'Instalação • Aplicando driver no Windows...';
+    else if (dl.Stage === 'verifying') instLblEl.textContent = 'Instalação • Verificando driver instalado...';
+    else if (dl.Completed) instLblEl.textContent = 'Instalação • Concluída';
+    else if (dl.Failed) instLblEl.textContent = 'Instalação • Erro';
+    else if (dl.Cancelled) instLblEl.textContent = 'Instalação • Cancelada';
+    else instLblEl.textContent = 'Instalação no Windows';
+  }
+  if (instBar) {
+    const instColor = dl.Failed ? 'rose' : (dl.Cancelled ? 'amber' : (dl.Completed ? 'emerald' : 'cyan'));
+    instBar.className = 'mini-bar-fill ' + instColor;
+    instBar.style.width = instPct + '%';
+  }
+
+  document.getElementById('drvDownloadText').textContent = dl.StatusText || 'Processando...';
+
+  const logsEl = document.getElementById('drvDownloadLogs');
+  if (logsEl) {
+    const logs = dl.StepLogs || [];
+    if (logs.length > 0) {
+      logsEl.style.display = 'block';
+      logsEl.innerHTML = logs.map(l => `<div>${escapeHtml(l)}</div>`).join('');
+      logsEl.scrollTop = logsEl.scrollHeight;
+    } else {
+      logsEl.style.display = 'none';
+    }
   }
 }
 
-async function checkDriversOnline() {
+function renderDriverScanProgress(sp) {
+  const box = document.getElementById('drvScanBox');
+  if (!box) return;
+  if (!sp || !sp.Active) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+  const pct = Math.max(0, Math.min(100, sp.Percent || 0));
+  const extra = sp.CurrentTarget ? ` — ${sp.CurrentTarget}` : '';
+  document.getElementById('drvScanText').textContent = (sp.StageText || 'Buscando drivers...') + extra;
+  document.getElementById('drvScanPct').textContent = pct + '%';
+  document.getElementById('drvScanBar').style.width = pct + '%';
+}
+
+function startDriverScanPolling() {
+  if (state.scanPollTimer) clearInterval(state.scanPollTimer);
+  state.scanPollTimer = setInterval(async () => {
+    try {
+      const sp = await api('/api/drivers/scan-progress');
+      renderDriverScanProgress(sp);
+      if (!sp.Active) {
+        clearInterval(state.scanPollTimer);
+        state.scanPollTimer = null;
+      }
+    } catch { }
+  }, 350);
+}
+
+async function checkDriversOnline(gpuOnly = false) {
   const btn = document.getElementById('btnCheckDriversOnline');
-  btn.disabled = true;
-  showToast('Consultando servidor oficial da GPU e catálogo Windows Update WHQL...');
+  if (btn) btn.disabled = true;
+  renderDriverScanProgress({ Active: true, Percent: 5, StageText: 'Identificando modelo da placa de vídeo...' });
+  startDriverScanPolling();
+  showToast(gpuOnly ? 'Consultando servidor oficial para sua placa de vídeo...' : 'Identificando GPU e buscando atualizações oficiais WHQL...');
   try {
-    const res = await api('/api/drivers/check-online', 'POST', {});
+    const res = await api('/api/drivers/check-online', 'POST', {
+      gpuPnpId: state.selectedGpuPnpId || '',
+      gpuOnly: !!gpuOnly
+    });
     if (res.Data) {
       state.driversStatus = res.Data;
       renderDriversView();
@@ -1708,30 +2033,31 @@ async function checkDriversOnline() {
   } catch (err) {
     showToast('Erro ao consultar atualizações online: ' + err.message, 'err');
   } finally {
-    btn.disabled = false;
+    if (state.scanPollTimer) { clearInterval(state.scanPollTimer); state.scanPollTimer = null; }
+    renderDriverScanProgress({ Active: false });
+    if (btn) btn.disabled = false;
   }
 }
 
 async function startGpuDriverDownload() {
   const g = state.driversStatus && state.driversStatus.Gpu ? state.driversStatus.Gpu : null;
-  if (!g || !g.LatestDownloadUrl) return;
-  const res = await api('/api/drivers/download-gpu', 'POST', {
-    url: g.LatestDownloadUrl,
-    version: g.LatestVersion,
-    autoLaunch: true
-  });
-  showToast(res.Message, res.Success ? 'ok' : 'err');
-  if (res.Success) {
-    if (state.dlPollTimer) clearInterval(state.dlPollTimer);
-    state.dlPollTimer = setInterval(async () => {
-      const p = await api('/api/drivers/download-progress');
-      renderDriverDownloadProgress(p);
-      if (!p.Active) {
-        clearInterval(state.dlPollTimer);
-        state.dlPollTimer = null;
-        if (p.Completed) showToast('Download oficial concluído! Instalador iniciado.', 'ok');
-      }
-    }, 900);
+  if (!g) return;
+
+  // Direct official GPU .exe installer (NVIDIA)
+  if (g.LatestDownloadUrl && g.LatestDownloadUrl.toLowerCase().endsWith('.exe')) {
+    const res = await api('/api/drivers/download-gpu', 'POST', {
+      url: g.LatestDownloadUrl,
+      version: g.LatestVersion,
+      autoLaunch: true
+    });
+    showToast(res.Message, res.Success ? 'ok' : 'err');
+    if (res.Success) startDriverDownloadPolling(true);
+    return;
+  }
+
+  // Direct Microsoft Catalog WHQL .cab installer (AMD / Intel / Basic Display / Fallback)
+  if (g.LatestCatalogUpdateId) {
+    await installCatalogDriver(g.LatestCatalogUpdateId, g.LatestDriverName || g.GpuName, g.LatestVersion || '');
   }
 }
 
@@ -3776,7 +4102,7 @@ async function loadUpdateStatus(forceCheck = false) {
     const vb = document.getElementById('updVersionBadge');
     if (vb) {
       const rem = st.LatestRemoteVersion ? ` • GitHub v${st.LatestRemoteVersion}` : '';
-      vb.textContent = 'v' + (st.CurrentVersion || '3.3.0') + rem;
+      vb.textContent = 'v' + (st.CurrentVersion || '3.4.0') + rem;
     }
     const sb = document.getElementById('updStatusBadge');
     if (sb) {
@@ -4029,7 +4355,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Drivers & GPU controls
-  document.getElementById('btnCheckDriversOnline').addEventListener('click', checkDriversOnline);
+  document.getElementById('btnCheckDriversOnline').addEventListener('click', () => checkDriversOnline(false));
   document.getElementById('btnDownloadGpuDriver').addEventListener('click', startGpuDriverDownload);
   document.getElementById('btnCleanShaders').addEventListener('click', async () => {
     showToast('Limpando cache de shaders da GPU...');
@@ -4043,12 +4369,11 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast(res.Message, res.Success ? 'ok' : 'err');
   });
   document.getElementById('btnInstallWuDrivers').addEventListener('click', async () => {
-    showToast('Baixando e instalando drivers WHQL via Windows Update (pode levar alguns minutos)...');
     const res = await api('/api/drivers/install-wu', 'POST', {});
-    if (res.Data) { state.driversStatus = res.Data; renderDriversView(); }
     showToast(res.Message, res.Success ? 'ok' : 'err');
+    if (res.Success) startDriverDownloadPolling(true);
   });
-  document.getElementById('btnRefreshDriversList').addEventListener('click', loadDriversStatus);
+  document.getElementById('btnRefreshDriversList').addEventListener('click', () => loadDriversStatus(true));
 
   // Display & Monitor controls
   document.getElementById('btnRefreshDisplay').addEventListener('click', loadDisplayStatus);

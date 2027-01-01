@@ -210,7 +210,7 @@
     <section class="hero">
       <div class="pill">
         <span class="pill-dot"></span>
-        <span id="heroReleasePill">Última versão: v3.3.0 • Auto-Update via GitHub Releases</span>
+        <span id="heroReleasePill">Última versão: v3.4.0 • Auto-Update via GitHub Releases</span>
       </div>
       <h1>Performance competitiva e controle total no Windows 10 &amp; 11.</h1>
       <p>Executável portátil único em C# (.NET nativo, zero dependências) com visual escuro ggOS, Contador de FPS ETW seguro contra anti-cheats, Áudio Competitivo Passos Pro, Trava Anti-Reset de Cores, Drivers WHQL e atualização automática em 1 clique.</p>
@@ -289,7 +289,7 @@
     <section id="download">
       <div class="release-box">
         <div>
-          <span class="badge badge-ok" id="relTagBadge">Release v3.3.0</span>
+          <span class="badge badge-ok" id="relTagBadge">Release v3.4.0</span>
           <h2 id="relTitle" style="font-size:26px;margin-bottom:6px">gg — Última Versão Oficial</h2>
           <p style="color:var(--muted);font-size:14px" id="relDate">Carregando dados ao vivo da API do GitHub...</p>
           <div class="notes-pre mono" id="relNotes">Consultando notas da versão mais recente em github.com/SrJeffreyI/gg...</div>
@@ -341,7 +341,7 @@
         });
         if (!res.ok) return;
         const rel = await res.json();
-        const tag = rel.tag_name || 'v3.3.0';
+        const tag = rel.tag_name || 'v3.4.0';
         const assets = rel.assets || [];
         const zip = assets.find(a => a.name.toLowerCase() === 'gg_portable.zip');
         const exe = assets.find(a => a.name.toLowerCase() === 'gg.exe');

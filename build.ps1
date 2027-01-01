@@ -95,7 +95,7 @@ $uiJs   = Join-Path $root "ui\app.js"
 $loudMaxDll = Join-Path $root "assets\LoudMax64.dll"
 $manifestPath = Join-Path $root "assets\velox.manifest"
 
-Write-Host "Compilando gg v3.3.0 (Painel ggOS Standalone Admin com Auto-Update GitHub Releases)..." -ForegroundColor Cyan
+Write-Host "Compilando gg v3.4.0 (Painel ggOS Standalone Admin com Auto-Update GitHub Releases)..." -ForegroundColor Cyan
 
 # Keep LoudMax64.dll external in assets\LoudMax64.dll (embedding raw native PE DLLs inside .NET resources triggers AV dropper heuristics!)
 $resArgs = @(
@@ -111,6 +111,7 @@ $resArgs = @(
     $resArgs `
     /r:System.dll `
     /r:System.Core.dll `
+    /r:System.Xml.dll `
     /r:System.Management.dll `
     /r:System.ServiceProcess.dll `
     /r:System.Web.Extensions.dll `

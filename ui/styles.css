@@ -1209,6 +1209,99 @@ body {
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
+.drv-progress-card {
+  border-color: rgba(56, 189, 248, 0.38);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+}
+.drv-progress-card.state-ok { border-color: rgba(16, 185, 129, 0.45); }
+.drv-progress-card.state-err { border-color: rgba(244, 63, 94, 0.48); }
+.drv-progress-card.state-warn { border-color: rgba(245, 158, 11, 0.45); }
+.drv-prog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.drv-prog-tracks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.drv-prog-track {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.drv-prog-track .mini-bar {
+  height: 7px;
+  margin-top: 6px;
+}
+.drv-prog-logs {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  max-height: 105px;
+  overflow-y: auto;
+}
+.drv-scan-box {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.drv-scan-box .mini-bar {
+  height: 6px;
+  margin-top: 6px;
+}
+.drv-gpu-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.drv-filter-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.drv-search-input {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 7px 12px;
+  font-size: 12.5px;
+  min-width: 260px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+.drv-search-input:focus {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.mini-bar-fill.rose { background: linear-gradient(90deg, #F43F5E, #FB7185); }
+.mini-bar-fill.indeterminate {
+  width: 40% !important;
+  animation: drvIndeterminate 1.2s ease-in-out infinite;
+}
+@keyframes drvIndeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+@media (max-width: 900px) {
+  .drv-prog-tracks { grid-template-columns: 1fr; }
+}
 .dl-progress-box {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.25);

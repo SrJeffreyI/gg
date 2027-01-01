@@ -46,6 +46,9 @@ namespace VeloxOptimizer
         public bool IsDedicated { get; set; }
         public int RefreshRateHz { get; set; }
         public string Resolution { get; set; }
+        public string PnpDeviceId { get; set; }
+        public string VideoProcessor { get; set; }
+        public bool IsBasicDriver { get; set; }
     }
 
     public class RamInfo
@@ -510,7 +513,18 @@ namespace VeloxOptimizer
     {
         public string GpuName { get; set; }
         public string Vendor { get; set; }
+        public string ModelFamily { get; set; }
+        public string MatchedModelName { get; set; }
         public string PnpDeviceId { get; set; }
+        public string ShortHardwareId { get; set; }
+        public string FullHardwareId { get; set; }
+        public string VendorId { get; set; }
+        public string DeviceId { get; set; }
+        public string SubsysId { get; set; }
+        public double VramGb { get; set; }
+        public string FormFactor { get; set; }
+        public bool IsDedicated { get; set; }
+        public bool IsBasicDriver { get; set; }
         public string RawDriverVersion { get; set; }
         public string FriendlyVersion { get; set; }
         public string DriverDate { get; set; }
@@ -525,10 +539,31 @@ namespace VeloxOptimizer
         // Online check fields
         public bool OnlineChecked { get; set; }
         public string LatestVersion { get; set; }
+        public string LatestDriverName { get; set; }
         public string LatestReleaseDate { get; set; }
+        public string LatestFileSize { get; set; }
         public string LatestDownloadUrl { get; set; }
+        public string LatestCatalogUpdateId { get; set; }
+        public string LatestSource { get; set; }
+        public string LatestDetailsUrl { get; set; }
+        public string LatestReleaseSummary { get; set; }
         public bool UpdateAvailable { get; set; }
         public string OnlineStatusMessage { get; set; }
+    }
+
+    public class DetectedGpuOption
+    {
+        public string Name { get; set; }
+        public string Vendor { get; set; }
+        public string ModelFamily { get; set; }
+        public double VramGb { get; set; }
+        public string PnpDeviceId { get; set; }
+        public string ShortHardwareId { get; set; }
+        public string FriendlyVersion { get; set; }
+        public string DriverDate { get; set; }
+        public bool IsDedicated { get; set; }
+        public bool IsPrimary { get; set; }
+        public bool IsBasicDriver { get; set; }
     }
 
     public class SystemDriverItem
@@ -604,16 +639,48 @@ namespace VeloxOptimizer
         public bool Active { get; set; }
         public bool Completed { get; set; }
         public bool Failed { get; set; }
+        public bool Cancelled { get; set; }
+        public string Mode { get; set; } // "gpu_exe", "whql_cab", "windows_update"
+        public string Stage { get; set; } // "idle", "preparing", "downloading", "extracting", "installing", "verifying", "completed", "failed", "cancelled"
+        public string StageLabel { get; set; }
         public int Percent { get; set; }
+        public int DownloadPercent { get; set; }
+        public int InstallPercent { get; set; }
+        public bool HasKnownTotalSize { get; set; }
         public double DownloadedMb { get; set; }
         public double TotalMb { get; set; }
+        public double SpeedMbPerSec { get; set; }
+        public int EtaSeconds { get; set; }
+        public string CurrentItemName { get; set; }
+        public int CurrentItemIndex { get; set; }
+        public int TotalItems { get; set; }
         public string FilePath { get; set; }
         public string StatusText { get; set; }
+        public bool CanCancel { get; set; }
+        public bool CanLaunchFile { get; set; }
+        public List<string> StepLogs { get; set; }
+
+        public DriverDownloadProgress()
+        {
+            StepLogs = new List<string>();
+        }
+    }
+
+    public class DriverScanProgress
+    {
+        public bool Active { get; set; }
+        public int Percent { get; set; }
+        public string StageText { get; set; }
+        public string CurrentTarget { get; set; }
+        public int ScannedCount { get; set; }
+        public int TotalCount { get; set; }
+        public int FoundCount { get; set; }
     }
 
     public class DriversStatusResponse
     {
         public GpuDriverReport Gpu { get; set; }
+        public List<DetectedGpuOption> DetectedGpus { get; set; }
         public List<TweakItem> DriverOnlyTweaks { get; set; }
         public List<SystemDriverItem> SystemDrivers { get; set; }
         public List<PendingDriverUpdateItem> PendingWindowsUpdates { get; set; }
@@ -623,9 +690,11 @@ namespace VeloxOptimizer
         public bool HasSdio { get; set; }
         public bool HasNvCleanstall { get; set; }
         public DriverDownloadProgress Download { get; set; }
+        public DriverScanProgress ScanProgress { get; set; }
 
         public DriversStatusResponse()
         {
+            DetectedGpus = new List<DetectedGpuOption>();
             DriverOnlyTweaks = new List<TweakItem>();
             SystemDrivers = new List<SystemDriverItem>();
             PendingWindowsUpdates = new List<PendingDriverUpdateItem>();

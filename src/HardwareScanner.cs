@@ -182,27 +182,41 @@ namespace VeloxOptimizer
             return map;
         }
 
+        public static List<GpuInfo> ScanGpusFresh()
+        {
+            return ScanGpus();
+        }
+
         private static List<GpuInfo> ScanGpus()
         {
             List<GpuInfo> list = new List<GpuInfo>();
+            List<GpuInfo> basicFallback = new List<GpuInfo>();
             Dictionary<string, double> regVram = ReadRegistryGpuVram();
             try
             {
-                using (ManagementObjectSearcher searcher = new ManagementObjectSearcher("SELECT Name, AdapterCompatibility, AdapterRAM, DriverVersion, DriverDate, CurrentRefreshRate, CurrentHorizontalResolution, CurrentVerticalResolution FROM Win32_VideoController"))
+                using (ManagementObjectSearcher searcher = new ManagementObjectSearcher("SELECT Name, AdapterCompatibility, AdapterRAM, DriverVersion, DriverDate, CurrentRefreshRate, CurrentHorizontalResolution, CurrentVerticalResolution, PNPDeviceID, VideoProcessor FROM Win32_VideoController"))
                 {
                     foreach (ManagementObject obj in searcher.Get())
                     {
                         string name = SafeString(obj["Name"]).Trim();
                         if (string.IsNullOrEmpty(name)) continue;
                         string lower = name.ToLowerInvariant();
-                        if (lower.Contains("microsoft basic") || lower.Contains("parsec") || lower.Contains("virtual display")) continue;
+                        if (lower.Contains("parsec") || lower.Contains("virtual display") || lower.Contains("idd sample") || lower.Contains("spacedesk")) continue;
+
+                        string pnpId = SafeString(obj["PNPDeviceID"]).Trim();
+                        string pnpUpper = pnpId.ToUpperInvariant();
+                        bool isBasic = lower.Contains("microsoft basic") || lower.Contains("adaptador de vídeo básico") || lower.Contains("adaptador de video basico");
 
                         GpuInfo gpu = new GpuInfo();
                         gpu.Name = name;
+                        gpu.PnpDeviceId = pnpId;
+                        gpu.VideoProcessor = SafeString(obj["VideoProcessor"]).Trim();
+                        gpu.IsBasicDriver = isBasic;
+
                         string compat = SafeString(obj["AdapterCompatibility"]).ToLowerInvariant();
-                        if (lower.Contains("nvidia") || compat.Contains("nvidia")) gpu.Vendor = "NVIDIA";
-                        else if (lower.Contains("amd") || lower.Contains("radeon") || compat.Contains("advanced micro devices") || compat.Contains("ati technologies")) gpu.Vendor = "AMD";
-                        else if (lower.Contains("intel") || compat.Contains("intel")) gpu.Vendor = "Intel";
+                        if (lower.Contains("nvidia") || compat.Contains("nvidia") || pnpUpper.Contains("VEN_10DE")) gpu.Vendor = "NVIDIA";
+                        else if (lower.Contains("amd") || lower.Contains("radeon") || compat.Contains("advanced micro devices") || compat.Contains("ati technologies") || pnpUpper.Contains("VEN_1002")) gpu.Vendor = "AMD";
+                        else if (lower.Contains("intel") || compat.Contains("intel") || pnpUpper.Contains("VEN_8086")) gpu.Vendor = "Intel";
                         else gpu.Vendor = "Other";
 
                         double vramGb = 0;
@@ -246,15 +260,18 @@ namespace VeloxOptimizer
                         int h = SafeInt(obj["CurrentVerticalResolution"]);
                         if (w > 0 && h > 0) gpu.Resolution = string.Format("{0}x{1}", w, h);
 
-                        bool isIntegrated = lower.Contains("uhd") || lower.Contains("iris") || lower.Contains("hd graphics") ||
-                            lower.Contains("vega") && !lower.Contains("56") && !lower.Contains("64") ||
-                            lower.Contains("radeon(tm) graphics") || lower == "amd radeon graphics";
+                        bool isIntegrated = !isBasic && (lower.Contains("uhd") || lower.Contains("iris") || lower.Contains("hd graphics") ||
+                            (lower.Contains("vega") && !lower.Contains("56") && !lower.Contains("64")) ||
+                            lower.Contains("radeon(tm) graphics") || lower == "amd radeon graphics");
                         gpu.IsDedicated = !isIntegrated && (gpu.Vendor == "NVIDIA" || gpu.Vendor == "AMD" || lower.Contains("arc"));
-                        list.Add(gpu);
+
+                        if (isBasic) basicFallback.Add(gpu);
+                        else list.Add(gpu);
                     }
                 }
             }
             catch { }
+            if (list.Count == 0 && basicFallback.Count > 0) return basicFallback;
             return list;
         }
 

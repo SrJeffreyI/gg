@@ -894,17 +894,63 @@
 
         <!-- VIEW 3D: DRIVERS & GPU (DRIVER-ONLY + ONLINE UPDATER) -->
         <section class="view" id="view-drivers">
+          <!-- Global Live Download & Installation Progress Card (GPU + WHQL + Windows Update) -->
+          <div class="card drv-progress-card" id="drvDownloadBox" style="display:none;margin-bottom:18px">
+            <div class="drv-prog-head">
+              <div style="min-width:0;flex:1">
+                <div class="rec-tags" style="margin-bottom:4px">
+                  <span class="badge badge-cyan" id="drvProgStageBadge">Preparando</span>
+                  <span class="badge mono" id="drvProgItemCounter" style="display:none">1/1</span>
+                  <span class="badge mono" id="drvProgSpeedBadge" style="display:none">-- MB/s</span>
+                  <span class="badge mono" id="drvProgEtaBadge" style="display:none">~--s</span>
+                </div>
+                <strong id="drvProgItemTitle" style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Driver Oficial</strong>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <button class="btn btn-primary btn-sm" id="btnDrvLaunchFile" style="display:none" onclick="openDriverDownloadedFile(true)">Executar Instalador</button>
+                <button class="btn btn-secondary btn-sm" id="btnDrvOpenFolder" style="display:none" onclick="openDriverDownloadedFile(false)">Abrir Pasta</button>
+                <button class="btn btn-danger btn-sm" id="btnDrvCancelDl" style="display:none" onclick="cancelDriverDownload()">Cancelar</button>
+                <button class="btn btn-ghost btn-sm" id="btnDrvClearProg" style="display:none" onclick="clearDriverProgress()">Fechar</button>
+              </div>
+            </div>
+
+            <div class="drv-prog-tracks">
+              <div class="drv-prog-track">
+                <div class="mini-row">
+                  <span class="muted-xs" id="drvDlTrackLabel">Download do pacote</span>
+                  <strong class="mono cyan-text" id="drvDownloadPct">0%</strong>
+                </div>
+                <div class="mini-bar"><div class="mini-bar-fill cyan" id="drvDownloadBar" style="width:0%"></div></div>
+              </div>
+              <div class="drv-prog-track">
+                <div class="mini-row">
+                  <span class="muted-xs" id="drvInstTrackLabel">Instalação no Windows</span>
+                  <strong class="mono emerald-text" id="drvInstallPct">0%</strong>
+                </div>
+                <div class="mini-bar"><div class="mini-bar-fill emerald" id="drvInstallBar" style="width:0%"></div></div>
+              </div>
+            </div>
+
+            <p class="muted-sm" id="drvDownloadText" style="margin-top:10px">Preparando operação...</p>
+            <div class="drv-prog-logs mono" id="drvDownloadLogs" style="display:none"></div>
+          </div>
+
           <div class="two-col-grid" style="margin-bottom:20px">
-            <!-- GPU Driver & Driver-Only Hero Card -->
+            <!-- GPU Driver & Model Detection Hero Card -->
             <div class="card driver-hero-card">
               <div class="card-header">
-                <div>
+                <div style="width:100%">
                   <div class="rec-tags">
                     <span class="badge badge-cyan" id="drvGpuVendorBadge">GPU</span>
+                    <span class="badge" id="drvGpuFamilyBadge" style="display:none">Arquitetura</span>
+                    <span class="badge" id="drvGpuVramBadge" style="display:none">-- GB VRAM</span>
+                    <span class="badge" id="drvGpuFormBadge" style="display:none">Desktop</span>
                     <span class="badge badge-emerald" id="drvInstallModeBadge">Verificando modo...</span>
                   </div>
-                  <h2 id="drvGpuName" style="margin-top:6px;font-size:19px">Detectando Placa de Vídeo...</h2>
-                  <span class="card-sub" id="drvRawInfo">Versão instalada e compatibilidade Driver-Only</span>
+                  <h2 id="drvGpuName" style="margin-top:8px;font-size:19px">Detectando Placa de Vídeo...</h2>
+                  <span class="card-sub mono" id="drvRawInfo" style="font-size:11.5px">Identificando modelo exato, PCI ID e driver instalado...</span>
+                  <!-- Multi-GPU selector (only visible if 2+ GPUs detected) -->
+                  <div class="drv-gpu-pills" id="drvGpuSelectorRow" style="display:none"></div>
                 </div>
               </div>
 
@@ -912,26 +958,30 @@
                 <div class="stat-mini">
                   <span class="stat-k">Versão Instalada</span>
                   <strong class="mono cyan-text" id="drvInstalledVer">--</strong>
+                  <span class="muted-xs" id="drvInstalledDateSub">--</span>
                 </div>
                 <div class="stat-mini">
                   <span class="stat-k">Última Oficial (Online)</span>
                   <strong class="mono emerald-text" id="drvLatestVer">Não verificado</strong>
+                  <span class="muted-xs" id="drvLatestMetaSub">Clique em Buscar</span>
                 </div>
                 <div class="stat-mini">
                   <span class="stat-k">Cache de Shaders</span>
                   <strong class="mono violet-text" id="drvShaderMb">-- MB</strong>
+                  <span class="muted-xs" id="drvSourceSub">GPU Local</span>
                 </div>
               </div>
 
-              <p class="muted-sm" id="drvOnlineMsg" style="margin:12px 0">Clique em <strong>Buscar Atualizações Online</strong> para consultar a versão oficial WHQL mais recente da sua GPU e drivers do Windows.</p>
+              <p class="muted-sm" id="drvOnlineMsg" style="margin:12px 0">Clique em <strong>Buscar Atualizações Online</strong> para identificar o modelo exato da sua placa de vídeo, buscar o driver oficial mais recente e varrer os drivers WHQL do sistema.</p>
+              <div class="tweak-setup-note" id="drvReleaseSummary" style="display:none;margin-bottom:12px;font-size:12px"></div>
 
-              <!-- Live Download Progress Box -->
-              <div class="dl-progress-box" id="drvDownloadBox" style="display:none">
+              <!-- Live Online Scan Progress Bar -->
+              <div class="drv-scan-box" id="drvScanBox" style="display:none">
                 <div class="mini-row">
-                  <span id="drvDownloadText">Baixando driver oficial...</span>
-                  <strong class="mono cyan-text" id="drvDownloadPct">0%</strong>
+                  <span class="muted-xs" id="drvScanText">Identificando placa de vídeo e buscando drivers...</span>
+                  <strong class="mono cyan-text" id="drvScanPct">0%</strong>
                 </div>
-                <div class="mini-bar"><div class="mini-bar-fill cyan" id="drvDownloadBar" style="width:0%"></div></div>
+                <div class="mini-bar"><div class="mini-bar-fill cyan" id="drvScanBar" style="width:0%"></div></div>
               </div>
 
               <div class="hero-cta-row" style="margin-top:12px">
@@ -952,7 +1002,7 @@
                   <h3>Drivers do Sistema (Catálogo Microsoft WHQL)</h3>
                   <span class="card-sub">Chipset, Rede, Áudio, NVMe e USB — funciona mesmo com Windows Update desativado (ggOS)</span>
                 </div>
-                <span class="badge badge-cyan" id="wuDriversCountBadge">0 pendentes</span>
+                <span class="badge badge-cyan" id="wuDriversCountBadge">0 disponíveis</span>
               </div>
               <p class="muted-sm" id="wuDriversStatusText" style="margin-bottom:12px">Clique em 'Buscar Atualizações Online' ao lado para varrer seus drivers no Catálogo Oficial Microsoft WHQL.</p>
               <div class="wu-drivers-list" id="wuDriversList"></div>
@@ -974,7 +1024,7 @@
                 <button class="btn btn-ghost btn-sm" id="btnOpenNvCleanFromDrivers" style="display:none" onclick="launchGgosTool('opt_nvcleanstall', false)">NVCleanstall (GPU Limpo)</button>
               </div>
               <div class="tweak-setup-note" style="margin-top:14px">
-                <strong>Download &amp; Instalação Direta WHQL:</strong> clique em <strong>Buscar / Instalar</strong> em qualquer driver da tabela abaixo para baixar o pacote oficial assinado (<code>.cab</code>) direto da Microsoft e instalar via <code>pnputil</code> com 1 clique!
+                <strong>Download &amp; Instalação Direta WHQL:</strong> clique em <strong>Buscar / Instalar</strong> em qualquer driver da tabela abaixo para baixar o pacote oficial assinado (<code>.cab</code>) direto da Microsoft e acompanhar o download e a instalação via <code>pnputil</code> em tempo real!
               </div>
             </div>
           </div>
@@ -1011,7 +1061,7 @@
           <div class="section-header-row">
             <div>
               <div class="section-label" style="margin:0">Inventário de Drivers Instalados no PC</div>
-              <p class="muted-sm">Marque os drivers desejados ou clique em <strong>Buscar / Instalar</strong> para baixar e instalar pacotes oficiais WHQL com 1 clique</p>
+              <p class="muted-sm">Pesquise, filtre por categoria ou marque os drivers desejados para buscar e instalar pacotes oficiais WHQL com 1 clique</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <button class="btn btn-primary btn-sm" id="btnBatchSearchSysDrivers" onclick="openBatchCatalogSearchModal()" disabled>Buscar &amp; Atualizar Selecionados (<span id="sysDrvSelCount">0</span>)</button>
@@ -1019,7 +1069,10 @@
               <button class="btn btn-ghost btn-sm" id="btnRefreshDriversList">Atualizar Lista</button>
             </div>
           </div>
-          <div class="chip-bar" id="sysDriverFilterChips" style="margin-bottom:12px"></div>
+          <div class="drv-filter-toolbar">
+            <div class="chip-bar" id="sysDriverFilterChips"></div>
+            <input type="text" id="sysDriverSearchInput" class="drv-search-input" placeholder="Filtrar por dispositivo, fabricante ou PCI ID..." oninput="setSysDriverSearch(this.value)" />
+          </div>
           <div class="card" style="padding:12px 16px">
             <div class="audit-table-wrap">
               <table class="audit-table">
@@ -2062,7 +2115,7 @@
               <div class="card-header">
               <div>
                 <div class="rec-tags" style="margin-bottom:6px">
-                  <span class="badge badge-cyan" id="updVersionBadge">v3.3.0</span>
+                  <span class="badge badge-cyan" id="updVersionBadge">v3.4.0</span>
                   <span class="badge" id="updStatusBadge">Verificando GitHub...</span>
                 </div>
                 <h3>Atualização Automática via GitHub Releases (Sem Fechar a Janela)</h3>

@@ -11,7 +11,7 @@ namespace VeloxOptimizer
 {
     public static class SupportEngine
     {
-        public const string AppVersion = "gg v3.3.0";
+        public const string AppVersion = "gg v3.4.0";
         private static readonly object _lock = new object();
         private static List<ErrorLogEntry> _cache = null;
         private static bool _handlersInstalled = false;
