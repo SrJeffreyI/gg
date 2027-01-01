@@ -19,11 +19,13 @@ namespace VeloxOptimizer
         {
             get
             {
+                string ggSetup = Path.Combine(SupportDir, "Setup");
+                if (Directory.Exists(ggSetup)) return ggSetup;
                 string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
                 string p = Path.Combine(desk, "Setup");
                 if (Directory.Exists(p)) return p;
                 string pub = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), "Setup");
-                return Directory.Exists(pub) ? pub : p;
+                return Directory.Exists(pub) ? pub : ggSetup;
             }
         }
 
@@ -345,8 +347,10 @@ namespace VeloxOptimizer
                 "timedate.cpl", "", false, true));
             list.Add(MakeTool("setup_language", "Configurar Idioma / Teclado", "4) Sistema", "Abre Configurações de Idioma e Região do Windows",
                 "ms-settings:regionlanguage", "", false, true));
+            string dxLocal = Path.Combine(SupportDir, @"Troubleshooting\DirectX Setup.exe");
+            if (!File.Exists(dxLocal)) dxLocal = Path.Combine(SupportDir, @"Solucao de Problemas\DirectX Setup.exe");
             list.Add(MakeTool("setup_directx", "Instalar DirectX (Jun 2010)", "4) Sistema", "Runtimes DirectX 9/10/11 legados exigidos por jogos",
-                Path.Combine(SupportDir, @"Solucao de Problemas\DirectX Setup.exe"), "https://www.microsoft.com/en-us/download/details.aspx?id=35", false));
+                dxLocal, "https://www.microsoft.com/en-us/download/details.aspx?id=35", false));
             list.Add(MakeTool("setup_msstore", "Instalar Microsoft Store / Xbox / GameBar", "4) Sistema", "Abre repositório oficial ggOS para restaurar Store/Xbox se precisar",
                 "", "https://github.com/getggos/apps", false));
 
@@ -360,7 +364,9 @@ namespace VeloxOptimizer
             list.Add(MakeTool("opt_nvcleanstall", "NVCleanstall", "GPU & Drivers", "Instalação limpa Driver-Only NVIDIA sem telemetria", Path.Combine(WinOptDir, @"NVCleanstall\NVCleanstall.exe"), "", false));
             list.Add(MakeTool("opt_nvpi", "NVIDIA Profile Inspector", "GPU & Drivers", "Ajustes ocultos de driver NVIDIA (Frame Limiter, Ultra Low Latency, Resizable BAR)", Path.Combine(WinOptDir, @"Nvidia Profile Inspector\nvidiaProfileInspector.exe"), "", false));
             list.Add(MakeTool("opt_ddu", "Display Driver Uninstaller (DDU)", "GPU & Drivers", "Remove completamente rastros de drivers de vídeo NVIDIA/AMD/Intel", Path.Combine(WinOptDir, @"Display Driver Uninstaller\Display Driver Uninstaller.exe"), "", false));
-            list.Add(MakeTool("opt_radeon", "Radeon Software Slimmer", "GPU & Drivers", "Instalação enxuta de drivers AMD Radeon sem bloat", Path.Combine(WinOptDir, @"Radeon Software Slimmer\RadeonSoftwareSlimmer.exe"), "", false));
+            string radeonPath = Path.Combine(WinOptDir, @"Radeon Software Slimmer\RadeonSoftwareSlimmer.exe");
+            if (!File.Exists(radeonPath)) radeonPath = Path.Combine(WinOptDir, @"RadeonSoftwareSlimmer\RadeonSoftwareSlimmer.exe");
+            list.Add(MakeTool("opt_radeon", "Radeon Software Slimmer", "GPU & Drivers", "Instalação enxuta de drivers AMD Radeon sem bloat", radeonPath, "", false));
             list.Add(MakeTool("opt_msi", "MSI Mode Utility v3", "Hardware & Latência", "Habilita interrupções MSI em GPU, Áudio, USB e Placa de Rede", Path.Combine(WinOptDir, @"MSI Mode Utility\MSI_util_v3.exe"), "", false));
             list.Add(MakeTool("opt_sdio", "Snappy Driver Installer Origin", "GPU & Drivers", "Atualizador offline/online de drivers de sistema (Chipset, Rede, Áudio)", Path.Combine(WinOptDir, @"Snappy Driver Installer Origin\SDIO_x64.exe"), "", false));
             list.Add(MakeTool("opt_autoruns", "Sysinternals Autoruns", "Sistema & Processos", "Auditoria completa de tudo que inicia com o Windows", Path.Combine(WinOptDir, @"Autoruns\Autoruns.exe"), "", false));
@@ -961,7 +967,8 @@ namespace VeloxOptimizer
                         }
 
                     case "open_directx":
-                        string dx = Path.Combine(SupportDir, @"Solucao de Problemas\DirectX Setup.exe");
+                        string dx = Path.Combine(SupportDir, @"Troubleshooting\DirectX Setup.exe");
+                        if (!File.Exists(dx)) dx = Path.Combine(SupportDir, @"Solucao de Problemas\DirectX Setup.exe");
                         if (File.Exists(dx))
                         {
                             Process.Start(new ProcessStartInfo(dx) { UseShellExecute = true });
@@ -984,7 +991,7 @@ namespace VeloxOptimizer
                             Process.Start(new ProcessStartInfo("explorer.exe", "\"" + SetupDir + "\"") { UseShellExecute = true });
                             return ActionResult.Ok("Abrindo pasta Setup...");
                         }
-                        return ActionResult.Fail("Pasta Setup na Área de Trabalho não encontrada.");
+                        return ActionResult.Fail("Pasta Setup não encontrada.");
 
                     default:
                         return ActionResult.Fail("Ação de reparo desconhecida: " + action);

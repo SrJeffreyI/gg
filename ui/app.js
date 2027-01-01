@@ -4102,7 +4102,7 @@ async function loadUpdateStatus(forceCheck = false) {
     const vb = document.getElementById('updVersionBadge');
     if (vb) {
       const rem = st.LatestRemoteVersion ? ` • GitHub v${st.LatestRemoteVersion}` : '';
-      vb.textContent = 'v' + (st.CurrentVersion || '3.4.0') + rem;
+      vb.textContent = 'v' + (st.CurrentVersion || '3.4.1') + rem;
     }
     const sb = document.getElementById('updStatusBadge');
     if (sb) {
