@@ -10,13 +10,13 @@ O **gg** é um painel **100% nativo em C# + WPF (DirectX)** (`.NET Framework 4.x
 
 ---
 
-## 📸 Captura de Tela (`v3.8.1` — Interface Nativa WPF)
+## 📸 Captura de Tela (`v3.8.2` — Interface Nativa WPF)
 
 ![Visão Geral — Interface Nativa Configurações do Windows](./screenshots/01_visao_geral.png)
 
 ---
 
-## Principais Recursos (`v3.8.1`)
+## Principais Recursos (`v3.8.2`)
 
 - **Interface 100% Nativa Windows (WPF / DirectX — Zero WebView2):** abre instantaneamente em qualquer Windows 10/11 ou **ggOS recém-instalado**, sem precisar de Edge, WebView2, Chrome, Brave ou porta local aberta.
 - **Visual Fiel às Configurações do Windows + Sincronização em Tempo Real:** segue automaticamente o modo **Claro/Escuro** e a **Cor de Destaque** configurada em *Personalização → Cores* do Windows (com atualização instantânea ao vivo), além dos temas *Windows Escuro*, *Windows Claro*, *ggOS Escuro Fosco* e *Preto OLED Puro*.

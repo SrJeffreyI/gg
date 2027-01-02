@@ -312,13 +312,9 @@ namespace VeloxOptimizer.UI
             DockPanel.SetDock(winBtns, Dock.Right);
             tbDock.Children.Add(winBtns);
 
-            StackPanel tbLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
-            Border miniLogo = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 8, 0) };
-            miniLogo.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
-            TextBlock miniTxt = new TextBlock { Text = "gg", FontSize = 9.5, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            miniTxt.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
-            miniLogo.Child = miniTxt;
-            tbLeft.Children.Add(miniLogo);
+            StackPanel tbLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+            UIElement logoElement = BuildTitlebarLogo();
+            tbLeft.Children.Add(logoElement);
             TextBlock tbTitle = UiFactory.TitleText("Painel gg", 12, FontWeights.Normal);
             tbTitle.VerticalAlignment = VerticalAlignment.Center;
             tbLeft.Children.Add(tbTitle);
@@ -515,6 +511,49 @@ namespace VeloxOptimizer.UI
             windowGrid.Children.Add(root);
             _outerFrame.Child = windowGrid;
             this.Content = _outerFrame;
+        }
+
+        private UIElement BuildTitlebarLogo()
+        {
+            try
+            {
+                using (System.IO.Stream s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("velox.gg_logo.png"))
+                {
+                    if (s != null)
+                    {
+                        BitmapImage bi = new BitmapImage();
+                        bi.BeginInit();
+                        bi.StreamSource = s;
+                        bi.CacheOption = BitmapCacheOption.OnLoad;
+                        bi.EndInit();
+                        bi.Freeze();
+
+                        Border wrap = new Border
+                        {
+                            Width = 22,
+                            Height = 22,
+                            CornerRadius = new CornerRadius(4),
+                            ClipToBounds = true,
+                            Margin = new Thickness(0, 0, 8, 0),
+                            VerticalAlignment = VerticalAlignment.Center
+                        };
+                        System.Windows.Controls.Image img = new System.Windows.Controls.Image
+                        {
+                            Source = bi,
+                            Stretch = Stretch.UniformToFill
+                        };
+                        RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+                        wrap.Child = img;
+                        return wrap;
+                    }
+                }
+            }
+            catch { }
+
+            Border fallback = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 8, 0), Background = Brushes.Black };
+            TextBlock t = new TextBlock { Text = "g", Foreground = Brushes.White, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            fallback.Child = t;
+            return fallback;
         }
 
         private void AddNavGroup(StackPanel parent, string label)

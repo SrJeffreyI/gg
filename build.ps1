@@ -9,72 +9,76 @@ if (-not (Test-Path $csc)) {
     throw "Compilador C# (.NET Framework 4.x) não encontrado em: $csc"
 }
 
-# Generate crisp ggOS matte dark .ico file using native System.Drawing
 $assetsDir = Join-Path $root "assets"
 if (-not (Test-Path $assetsDir)) { New-Item -ItemType Directory -Path $assetsDir | Out-Null }
 $iconPath = Join-Path $assetsDir "gg.ico"
+$logoPath = Join-Path $assetsDir "gg_logo.png"
 
 Add-Type -AssemblyName System.Drawing
-$bmp = New-Object System.Drawing.Bitmap(64, 64)
-$g = [System.Drawing.Graphics]::FromImage($bmp)
-$g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-$g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-$g.Clear([System.Drawing.Color]::Transparent)
 
-# Rounded ggOS matte charcoal tile (#191919 -> #111111)
-$bgPath = New-Object System.Drawing.Drawing2D.GraphicsPath
-$r = 14
-$bgPath.AddArc(2, 2, $r*2, $r*2, 180, 90)
-$bgPath.AddArc(62 - $r*2, 2, $r*2, $r*2, 270, 90)
-$bgPath.AddArc(62 - $r*2, 62 - $r*2, $r*2, $r*2, 0, 90)
-$bgPath.AddArc(2, 62 - $r*2, $r*2, $r*2, 90, 90)
-$bgPath.CloseFigure()
+if (Test-Path $logoPath) {
+    # Generate crisp multi-resolution PNG-in-ICO (16, 32, 48, 64, 256 px) from assets\gg_logo.png
+    $srcImg = [System.Drawing.Image]::FromFile($logoPath)
+    $sizes = @(16, 32, 48, 64, 256)
+    $pngList = New-Object System.Collections.ArrayList
 
-$bgBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
-    (New-Object System.Drawing.Point(0, 0)),
-    (New-Object System.Drawing.Point(64, 64)),
-    [System.Drawing.Color]::FromArgb(255, 32, 32, 32),
-    [System.Drawing.Color]::FromArgb(255, 17, 17, 17)
-)
-$g.FillPath($bgBrush, $bgPath)
+    foreach ($sz in $sizes) {
+        $bmp = New-Object System.Drawing.Bitmap($sz, $sz)
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+        $g.Clear([System.Drawing.Color]::Transparent)
 
-$borderPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(230, 113, 113, 122), 2.2)
-$g.DrawPath($borderPen, $bgPath)
+        # Clean rounded square clip for Desktop / Taskbar polish
+        $rad = [Math]::Max(2, [int]($sz * 0.18))
+        $clipPath = New-Object System.Drawing.Drawing2D.GraphicsPath
+        $clipPath.AddArc(0, 0, $rad * 2, $rad * 2, 180, 90)
+        $clipPath.AddArc($sz - $rad * 2, 0, $rad * 2, $rad * 2, 270, 90)
+        $clipPath.AddArc($sz - $rad * 2, $sz - $rad * 2, $rad * 2, $rad * 2, 0, 90)
+        $clipPath.AddArc(0, $sz - $rad * 2, $rad * 2, $rad * 2, 90, 90)
+        $clipPath.CloseFigure()
+        $g.SetClip($clipPath)
+        $g.DrawImage($srcImg, 0, 0, $sz, $sz)
+        $g.ResetClip()
 
-# Crisp white geometric "gg" monogram
-$font = New-Object System.Drawing.Font("Segoe UI", 26, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-$sf = New-Object System.Drawing.StringFormat
-$sf.Alignment = [System.Drawing.StringAlignment]::Center
-$sf.LineAlignment = [System.Drawing.StringAlignment]::Center
-$textBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 244, 244, 245))
-$rect = New-Object System.Drawing.RectangleF(0, -2, 64, 64)
-$g.DrawString("gg", $font, $textBrush, $rect, $sf)
+        $ms = New-Object System.IO.MemoryStream
+        $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+        [void]$pngList.Add(@{ Size = $sz; Bytes = $ms.ToArray() })
+        $ms.Dispose()
+        $clipPath.Dispose()
+        $g.Dispose()
+        $bmp.Dispose()
+    }
+    $srcImg.Dispose()
 
-# Save valid PNG-in-ICO header (supported on all Windows Vista/7/10/11)
-$pngStream = New-Object System.IO.MemoryStream
-$bmp.Save($pngStream, [System.Drawing.Imaging.ImageFormat]::Png)
-$pngBytes = $pngStream.ToArray()
+    $icoStream = New-Object System.IO.FileStream($iconPath, [System.IO.FileMode]::Create)
+    $bw = New-Object System.IO.BinaryWriter($icoStream)
+    $bw.Write([UInt16]0)                 # Reserved
+    $bw.Write([UInt16]1)                 # Type: ICO
+    $bw.Write([UInt16]$pngList.Count)    # Image count
 
-$icoStream = New-Object System.IO.FileStream($iconPath, [System.IO.FileMode]::Create)
-$bw = New-Object System.IO.BinaryWriter($icoStream)
-$bw.Write([UInt16]0)        # Reserved
-$bw.Write([UInt16]1)        # Type: ICO
-$bw.Write([UInt16]1)        # Image count
-$bw.Write([Byte]64)         # Width
-$bw.Write([Byte]64)         # Height
-$bw.Write([Byte]0)          # Color palette
-$bw.Write([Byte]0)          # Reserved
-$bw.Write([UInt16]1)        # Planes
-$bw.Write([UInt16]32)       # Bits per pixel
-$bw.Write([UInt32]$pngBytes.Length)
-$bw.Write([UInt32]22)       # Offset to image data
-$bw.Write($pngBytes)
-$bw.Close()
-$icoStream.Close()
-$font.Dispose()
-$textBrush.Dispose()
-$g.Dispose()
-$bmp.Dispose()
+    $offset = 6 + (16 * $pngList.Count)
+    foreach ($entry in $pngList) {
+        $dim = if ($entry.Size -ge 256) { [Byte]0 } else { [Byte]$entry.Size }
+        $bw.Write($dim)
+        $bw.Write($dim)
+        $bw.Write([Byte]0)               # Color palette
+        $bw.Write([Byte]0)               # Reserved
+        $bw.Write([UInt16]1)             # Planes
+        $bw.Write([UInt16]32)            # Bits per pixel
+        $bw.Write([UInt32]$entry.Bytes.Length)
+        $bw.Write([UInt32]$offset)
+        $offset += $entry.Bytes.Length
+    }
+    foreach ($entry in $pngList) {
+        $bw.Write($entry.Bytes)
+    }
+    $bw.Close()
+    $icoStream.Close()
+} else {
+    throw "Logo não encontrada em: $logoPath"
+}
 
 # Compile single-file standalone gg.exe (or staged output path when -OutPath is passed)
 $isStaged = -not [string]::IsNullOrWhiteSpace($OutPath)
@@ -92,11 +96,12 @@ $sources = Get-ChildItem (Join-Path $root "src") -Filter "*.cs" -Recurse | ForEa
 $manifestPath = Join-Path $root "assets\velox.manifest"
 $wpfDir = "$env:windir\Microsoft.NET\Framework64\v4.0.30319\WPF"
 
-Write-Host "Compilando gg v3.8.1 (Fidelidade Exata Cores Windows + Correcao Estados Botoes)..." -ForegroundColor Cyan
+Write-Host "Compilando gg v3.8.2 (Logo Oficial gg + Visual Nativo Configuracoes do Windows)..." -ForegroundColor Cyan
 
 & $csc /nologo /target:winexe /optimize+ /platform:x64 `
     /win32icon:$iconPath `
     /win32manifest:$manifestPath `
+    /resource:"$logoPath,velox.gg_logo.png" `
     /out:$outExe `
     /r:System.dll `
     /r:System.Core.dll `
