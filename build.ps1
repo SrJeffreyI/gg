@@ -88,27 +88,16 @@ if (-not $isStaged) {
     if (-not (Test-Path $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
 }
 
-$sources = Get-ChildItem (Join-Path $root "src") -Filter "*.cs" | ForEach-Object { $_.FullName }
-$uiHtml = Join-Path $root "ui\index.html"
-$uiCss  = Join-Path $root "ui\styles.css"
-$uiJs   = Join-Path $root "ui\app.js"
-$loudMaxDll = Join-Path $root "assets\LoudMax64.dll"
+$sources = Get-ChildItem (Join-Path $root "src") -Filter "*.cs" -Recurse | ForEach-Object { $_.FullName }
 $manifestPath = Join-Path $root "assets\velox.manifest"
+$wpfDir = "$env:windir\Microsoft.NET\Framework64\v4.0.30319\WPF"
 
-Write-Host "Compilando gg v3.4.1 (Painel ggOS Standalone Admin com Auto-Update GitHub Releases)..." -ForegroundColor Cyan
-
-# Keep LoudMax64.dll external in assets\LoudMax64.dll (embedding raw native PE DLLs inside .NET resources triggers AV dropper heuristics!)
-$resArgs = @(
-    "/resource:$uiHtml,velox.index.html",
-    "/resource:$uiCss,velox.styles.css",
-    "/resource:$uiJs,velox.app.js"
-)
+Write-Host "Compilando gg v3.8.1 (Fidelidade Exata Cores Windows + Correcao Estados Botoes)..." -ForegroundColor Cyan
 
 & $csc /nologo /target:winexe /optimize+ /platform:x64 `
     /win32icon:$iconPath `
     /win32manifest:$manifestPath `
     /out:$outExe `
-    $resArgs `
     /r:System.dll `
     /r:System.Core.dll `
     /r:System.Xml.dll `
@@ -117,6 +106,10 @@ $resArgs = @(
     /r:System.Web.Extensions.dll `
     /r:System.Drawing.dll `
     /r:System.Windows.Forms.dll `
+    /r:System.Xaml.dll `
+    /r:"$wpfDir\WindowsBase.dll" `
+    /r:"$wpfDir\PresentationCore.dll" `
+    /r:"$wpfDir\PresentationFramework.dll" `
     $sources
 
 if ($LASTEXITCODE -ne 0) {

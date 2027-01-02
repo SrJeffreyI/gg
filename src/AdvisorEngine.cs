@@ -94,7 +94,7 @@ namespace VeloxOptimizer
                     : "Perfil NVIDIA Control Panel para Baixa Latência";
                 nv.Category = "GPU NVIDIA";
                 nv.ReasonForSetup = drvRep.IsDriverOnly
-                    ? string.Format("Detectamos sua {0} ({1} GB VRAM) rodando em {2} (versão {3}). O gg funciona 100% em Driver-Only: use as abas 'Drivers & GPU' (MSI Mode, PCIe, Shaders) e 'Monitor & Vídeo' (Digital Vibrance NVAPI) sem precisar de GeForce Experience!", hw.PrimaryGpu.Name, hw.PrimaryGpu.VramGb, drvRep.InstallMode, drvRep.FriendlyVersion)
+                    ? string.Format("Detectamos sua {0} ({1} GB VRAM) rodando em {2} (versão {3}). O gg funciona 100% em Driver-Only: controle PCI MSI Mode na aba 'Mouse & Input Lag', Shader Cache em 'Limpeza & Debloat' e Digital Vibrance NVAPI em 'Monitor & Vídeo'!", hw.PrimaryGpu.Name, hw.PrimaryGpu.VramGb, drvRep.InstallMode, drvRep.FriendlyVersion)
                     : string.Format("Para sua {0} ({1} GB VRAM), ajustar Modo de Gerenciamento de Energia e Modo de Baixa Latência evita quedas de clock e reduz input lag.", hw.PrimaryGpu.Name, hw.PrimaryGpu.VramGb);
                 nv.Impact = drvRep.IsDriverOnly ? "Driver-Only OK" : "-Input Lag";
                 nv.Safety = "Dica GPU";
@@ -102,7 +102,7 @@ namespace VeloxOptimizer
                 nv.IsApplied = drvRep.IsDriverOnly;
                 nv.IsActionable = false;
                 nv.ActionType = "guide";
-                nv.ManualGuide = "Se usar Painel NVIDIA: Gerenciar configurações em 3D -> Energia: 'Preferência por desempenho máximo' | Baixa latência: 'Ultra' (ou Reflex no jogo). Em Driver-Only puro, controle MSI Mode, PCIe, Cache de Shaders e Digital Vibrance direto pelo gg nas abas Drivers & GPU e Monitor & Vídeo!";
+                nv.ManualGuide = "Se usar Painel NVIDIA: Gerenciar configurações em 3D -> Energia: 'Preferência por desempenho máximo' | Baixa latência: 'Ultra' (ou Reflex no jogo). Em Driver-Only puro, controle PCI MSI Mode (Input Lag), Shader Cache (Limpeza) e Digital Vibrance (Monitor & Vídeo) direto pelo gg!";
                 analysis.Recommendations.Add(nv);
             }
             else if (hw.PrimaryGpu != null && hw.PrimaryGpu.Vendor == "AMD")
@@ -142,14 +142,49 @@ namespace VeloxOptimizer
                 hz.Id = "guide_refresh_rate";
                 hz.Title = "Verificar Taxa de Atualização do Monitor (Atual: 60 Hz)";
                 hz.Category = "Display";
-                hz.ReasonForSetup = "Muitos monitores 144Hz/165Hz/240Hz vêm travados em 60Hz por padrão no Windows. Confira se seu monitor suporta mais Hz!";
+                hz.ReasonForSetup = "Muitos monitores 144Hz/165Hz/240Hz vêm travados em 60Hz por padrão no Windows. Confira se seu monitor suporta mais Hz na aba Monitor & Vídeo!";
                 hz.Impact = "Fluidez Visual";
                 hz.Safety = "Verificação";
                 hz.Status = "Atenção";
-                hz.IsActionable = false;
-                hz.ActionType = "guide";
-                hz.ManualGuide = "Configurações do Windows -> Sistema -> Tela -> Exibição Avançada -> Escolher taxa de atualização -> selecione a maior frequência disponível.";
+                hz.IsActionable = true;
+                hz.ActionType = "navigate_display";
+                hz.ManualGuide = "Abra a aba 'Monitor & Vídeo' no Painel gg e clique em 'Aplicar Máx Res/Hz' para desbloquear a frequência máxima do monitor.";
                 analysis.Recommendations.Add(hz);
+            }
+
+            if (hw.HasDedicatedGpu && hw.PrimaryGpu != null && hw.PrimaryGpu.VramGb >= 6)
+            {
+                SetupRecommendation rebar = new SetupRecommendation();
+                rebar.Id = "guide_rebar";
+                rebar.Title = "Ativar Resizable BAR (ReBAR / Above 4G Decoding) na BIOS";
+                rebar.Category = "GPU & BIOS";
+                rebar.ReasonForSetup = string.Format("Sua {0} ({1:0.#} GB VRAM) permite que a CPU acesse toda a VRAM simultaneamente via Resizable BAR, ganhando até +5% a +12% de FPS em títulos DX12/Vulkan.", hw.PrimaryGpu.Name, hw.PrimaryGpu.VramGb);
+                rebar.Impact = "+5-12% FPS";
+                rebar.Safety = "Dica BIOS";
+                rebar.Status = "Recomendado";
+                rebar.IsActionable = false;
+                rebar.ActionType = "guide";
+                rebar.ManualGuide = "Na BIOS da placa-mãe: 1) Desative CSM (use UEFI puro) -> 2) Ative 'Above 4G Decoding' -> 3) Ative 'Re-Size BAR Support' (Auto/Enabled) -> Salve (F10).";
+                analysis.Recommendations.Add(rebar);
+            }
+
+            if (hw.Volumes != null)
+            {
+                VolumeInfo sysVol = hw.Volumes.FirstOrDefault(v => string.Equals(v.Letter, "C:", StringComparison.OrdinalIgnoreCase));
+                if (sysVol != null && sysVol.TotalGb > 0 && (sysVol.FreeGb / sysVol.TotalGb) < 0.15)
+                {
+                    SetupRecommendation lowDisk = new SetupRecommendation();
+                    lowDisk.Id = "action_low_ssd_space";
+                    lowDisk.Title = string.Format("Disco C: quase cheio ({0:0.0} GB livres — {1:0}% usado)", sysVol.FreeGb, sysVol.UsedPercent);
+                    lowDisk.Category = "Armazenamento";
+                    lowDisk.ReasonForSetup = "SSDs NVMe/SATA perdem velocidade de escrita e causam engasgos quando ficam com menos de 15% de espaço livre (cache SLC saturado).";
+                    lowDisk.Impact = "+Velocidade SSD";
+                    lowDisk.Safety = "Atenção";
+                    lowDisk.Status = "Atenção";
+                    lowDisk.IsActionable = true;
+                    lowDisk.ActionType = "navigate_cleaner";
+                    analysis.Recommendations.Insert(0, lowDisk);
+                }
             }
 
             if (hw.StartupItemCount > 6)

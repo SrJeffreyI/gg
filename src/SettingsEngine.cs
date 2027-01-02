@@ -14,12 +14,12 @@ namespace VeloxOptimizer
 
         private static readonly HashSet<string> ValidThemes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "ggos-dark", "oled-black", "cyber-cyan", "crimson-fps", "emerald-matrix", "clean-light"
+            "system", "windows-dark", "windows-light", "ggos-dark", "oled-black", "clean-light", "cyber-cyan", "crimson-fps", "emerald-matrix"
         };
 
         private static readonly HashSet<string> ValidViews = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "dashboard", "advisor", "tweaks", "services", "inputlag", "display", "audio", "drivers", "gamemode", "network", "cleaner", "ggos", "safety", "settings", "support"
+            "dashboard", "advisor", "tweaks", "services", "inputlag", "display", "audio", "gamemode", "apps", "network", "cleaner", "ggos", "safety", "settings", "support"
         };
 
         private static string SettingsPath
@@ -35,7 +35,7 @@ namespace VeloxOptimizer
         private static AppSettings CreateDefaults()
         {
             AppSettings s = new AppSettings();
-            s.Theme = "ggos-dark";
+            s.Theme = "system";
             s.StartWithWindows = false;
             s.StartMinimizedToTray = true;
             s.AutoTimer05Ms = false;
@@ -339,11 +339,11 @@ namespace VeloxOptimizer
         {
             switch (id)
             {
+                case "system": return "Seguir o Windows (Automático)";
+                case "windows-dark": return "Windows Escuro";
+                case "windows-light": return "Windows Claro";
                 case "ggos-dark": return "ggOS Escuro Fosco";
                 case "oled-black": return "Preto OLED Puro";
-                case "cyber-cyan": return "Cyber Azul / Neon";
-                case "crimson-fps": return "Crimson Esport";
-                case "emerald-matrix": return "Emerald Tactical";
                 case "clean-light": return "Claro Minimalista";
                 default: return id;
             }

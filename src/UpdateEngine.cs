@@ -70,7 +70,7 @@ namespace VeloxOptimizer
                 if (v != null) return string.Format("{0}.{1}.{2}", v.Major, v.Minor, v.Build);
             }
             catch { }
-            return "3.4.1";
+            return "3.8.1";
         }
 
         public static string GetSavedUpdateUrl()
@@ -109,8 +109,7 @@ namespace VeloxOptimizer
         public static bool HasLocalSourceTree()
         {
             return File.Exists(Path.Combine(BaseDir, "build.ps1")) &&
-                   Directory.Exists(Path.Combine(BaseDir, "src")) &&
-                   Directory.Exists(Path.Combine(BaseDir, "ui"));
+                   Directory.Exists(Path.Combine(BaseDir, "src"));
         }
 
         public static void QuickCheck(out bool available, out string summary)
@@ -267,7 +266,7 @@ namespace VeloxOptimizer
                     {
                         avail = true;
                         mode = "source";
-                        sum = "Alterações locais detectadas em src/ ou ui/ — clique para recompilar e aplicar automaticamente!";
+                        sum = "Alterações locais detectadas em src/ — clique para recompilar e aplicar automaticamente!";
                     }
                 }
             }
@@ -290,16 +289,7 @@ namespace VeloxOptimizer
                 string srcDir = Path.Combine(BaseDir, "src");
                 if (Directory.Exists(srcDir))
                 {
-                    foreach (string f in Directory.GetFiles(srcDir, "*.cs"))
-                    {
-                        DateTime t = File.GetLastWriteTimeUtc(f);
-                        if (t > max) max = t;
-                    }
-                }
-                string uiDir = Path.Combine(BaseDir, "ui");
-                if (Directory.Exists(uiDir))
-                {
-                    foreach (string f in Directory.GetFiles(uiDir))
+                    foreach (string f in Directory.GetFiles(srcDir, "*.cs", SearchOption.AllDirectories))
                     {
                         DateTime t = File.GetLastWriteTimeUtc(f);
                         if (t > max) max = t;
@@ -534,7 +524,7 @@ namespace VeloxOptimizer
 
             Program.RequestGracefulShutdownForRestart();
 
-            return ActionResult.Ok("Aplicando atualização... O painel vai reconectar automaticamente nesta mesma janela em ~2 segundos!", data);
+            return ActionResult.Ok("Aplicando atualização... O Painel gg vai reiniciar automaticamente em ~2 segundos!", data);
         }
     }
 }

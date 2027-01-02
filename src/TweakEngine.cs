@@ -359,6 +359,71 @@ namespace VeloxOptimizer
                 "Recomendado para qualquer usuário avançado ou gamer.",
                 HardwareScanner.ReadDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", 1) == 0 ? "Visíveis" : "Ocultas"));
 
+            // === NOVOS AJUSTES DE ALTA PERFORMANCE (v3.6) ===
+            bool mpoOff = HardwareScanner.ReadDword(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode", 0) == 5;
+            list.Add(BuildTweak("disable_mpo", "Desativar MPO (Multi-Plane Overlay / DWM)", "Jogos & GPU",
+                "Elimina micro-stuttering, telas piscando em Alt+Tab e travamentos em GPUs NVIDIA/AMD (especialmente DX12, Vulkan e navegadores com aceleração de hardware).",
+                @"HKLM\SOFTWARE\Microsoft\Windows\Dwm -> OverlayTestMode = 5",
+                "-Stutter / Alt+Tab", "Seguro", true,
+                mpoOff,
+                hw.HasDedicatedGpu,
+                "Altamente recomendado para GPUs dedicadas NVIDIA/AMD (correção oficial documentada para stutter DWM).",
+                mpoOff ? "MPO Desativado (Otimizado)" : "Ativo (Padrão)"));
+
+            int aspmVal = HardwareScanner.ReadPowerSettingAcValue("501a4d13-42af-4429-9fd1-a8218c268e20", "ee12f906-d277-404b-b6da-e5fa1a576df5");
+            bool aspmOff = aspmVal == 0;
+            list.Add(BuildTweak("disable_pcie_aspm", "Desativar Economia de Energia PCIe (Link State ASPM OFF)", "Energia & CPU",
+                "Mantém a placa de vídeo (GPU) e SSDs NVMe sempre em velocidade PCIe máxima, eliminando latência de wake-up entre quadros.",
+                "powercfg /setacvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ASPM 0",
+                "-Latência GPU/NVMe", "Seguro", true,
+                aspmOff,
+                !hw.IsLaptop && (hw.HasDedicatedGpu || hw.HasNvme),
+                hw.IsLaptop ? "Em notebooks pode aumentar levemente o consumo na bateria." : "Recomendado para Desktops com GPU dedicada ou SSD NVMe.",
+                aspmOff ? "Desligado (Máx PCIe)" : (aspmVal >= 0 ? "Economia Ativa (" + aspmVal + ")" : "Padrão")));
+
+            int boostMode = HardwareScanner.ReadPowerSettingAcValue("54533251-82be-4824-96c1-47b60b740d00", "be337238-0d82-4146-a960-4f3749d470c7");
+            int minProc = HardwareScanner.ReadPowerSettingAcValue("54533251-82be-4824-96c1-47b60b740d00", "893dee8e-2bef-41e0-89c6-b55d0929964c");
+            bool boostMax = (boostMode == 2 && minProc >= 99);
+            list.Add(BuildTweak("cpu_boost_aggressive", "CPU Turbo Boost Agressivo + Clock Mínimo 100% (AC)", "Energia & CPU",
+                "Força o processador a responder instantaneamente em modo Turbo Boost sem quedas de frequência entre frames (estabiliza 1% Lows).",
+                "powercfg SUB_PROCESSOR PERFBOOSTMODE=2 & PROCTHROTTLEMIN=100",
+                "+1% Lows / Clock", "Moderado", true,
+                boostMax,
+                !hw.IsLaptop,
+                hw.IsLaptop ? "Em notebooks pode elevar temperaturas — use com base refrigerada." : "Ótimo para Desktops competitivos com boa refrigeração.",
+                boostMax ? "Turbo Máximo (100%)" : string.Format("Min={0}% / Boost={1}", minProc >= 0 ? minProc : 5, boostMode >= 0 ? boostMode : 2)));
+
+            bool fastStartOff = HardwareScanner.ReadDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 1) == 0;
+            list.Add(BuildTweak("disable_fast_startup", "Desativar Inicialização Rápida (Hiberboot OFF)", "Disco & Memória",
+                "Garante boot limpo do kernel e drivers toda vez que você desliga o PC, evitando acúmulo de erros de RAM/drivers e quedas de FPS.",
+                @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power -> HiberbootEnabled = 0",
+                "+Estabilidade / SSD", "Seguro", true,
+                fastStartOff,
+                hw.HasSsd,
+                "Em SSD/NVMe o boot continua em poucos segundos e o Windows inicia 100% limpo.",
+                fastStartOff ? "Boot Limpo (Otimizado)" : "Hiberboot Ativo"));
+
+            bool doOff = HardwareScanner.ReadDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", 1) == 0;
+            list.Add(BuildTweak("disable_delivery_opt", "Desativar Delivery Optimization P2P (Windows Update)", "Rede & Latência",
+                "Impede o Windows de usar seu upload, banda e SSD em segundo plano para distribuir atualizações para outros PCs enquanto você joga.",
+                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization -> DODownloadMode = 0",
+                "-Spikes de Ping", "Seguro", true,
+                doOff,
+                true,
+                "Elimina picos inesperados de ping e uso de disco durante partidas online.",
+                doOff ? "P2P Desativado" : "P2P Ativo (Padrão)"));
+
+            bool widgetsOff = HardwareScanner.ReadDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 1) == 0 ||
+                              HardwareScanner.ReadDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", 1) == 0;
+            list.Add(BuildTweak("disable_widgets_news", "Desativar Widgets, Notícias e Interesses da Barra", "Privacidade & Telemetria",
+                "Remove o feed de notícias e Widgets da barra de tarefas, impedindo processos WebView2/Widgets ocultos consumindo RAM em segundo plano.",
+                @"HKLM\SOFTWARE\Policies\Microsoft\Dsh -> AllowNewsAndInterests = 0 & TaskbarDa = 0",
+                "-RAM / -Processos", "Seguro", true,
+                widgetsOff,
+                true,
+                "Economiza 150–350 MB de RAM e remove processos WebView2 ocultos.",
+                widgetsOff ? "Desativado (Limpo)" : "Ativo"));
+
             return list;
         }
 
@@ -595,6 +660,54 @@ namespace VeloxOptimizer
                         ApplyDwordTweak(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", enable, 0, 1);
                         AuditLogger.Log(enable ? "APLICAR" : "REVERTER", id, "HideFileExt=" + (enable ? "0" : "restaurado"), true);
                         return ActionResult.Ok(enable ? "Extensões de arquivos agora visíveis!" : "Extensões restauradas ao valor original.");
+
+                    case "disable_mpo":
+                        RequireAdminCheck();
+                        if (enable)
+                            SetDwordWithBackup(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode", 5, 0);
+                        else
+                            DeleteRegistryValue(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode");
+                        Program.MarkRebootPending("MPO (OverlayTestMode)");
+                        AuditLogger.Log(enable ? "APLICAR" : "REVERTER", id, "OverlayTestMode=" + (enable ? "5" : "removido"), true);
+                        return ActionResult.Ok(enable ? "MPO (Multi-Plane Overlay) desativado! Reinicie o PC para aplicar." : "MPO restaurado ao padrão do Windows (reinicie o PC).");
+
+                    case "disable_pcie_aspm":
+                        RequireAdminCheck();
+                        string aspmOut1, aspmOut2;
+                        int targetAspm = enable ? 0 : 2;
+                        CommandRunner.RunWithExitCode("powercfg", "/setacvalueindex SCHEME_CURRENT 501a4d13-42af-4429-9fd1-a8218c268e20 ee12f906-d277-404b-b6da-e5fa1a576df5 " + targetAspm, 5000, out aspmOut1);
+                        CommandRunner.RunWithExitCode("powercfg", "/setactive SCHEME_CURRENT", 5000, out aspmOut2);
+                        AuditLogger.Log(enable ? "APLICAR" : "REVERTER", id, "PCIe ASPM=" + targetAspm, true);
+                        return ActionResult.Ok(enable ? "Economia de energia PCIe (ASPM) desativada — GPU e NVMe em velocidade máxima!" : "PCIe ASPM restaurado ao padrão.");
+
+                    case "cpu_boost_aggressive":
+                        RequireAdminCheck();
+                        string cb1, cb2, cb3;
+                        CommandRunner.RunWithExitCode("powercfg", "/setacvalueindex SCHEME_CURRENT 54533251-82be-4824-96c1-47b60b740d00 be337238-0d82-4146-a960-4f3749d470c7 " + (enable ? "2" : "1"), 5000, out cb1);
+                        CommandRunner.RunWithExitCode("powercfg", "/setacvalueindex SCHEME_CURRENT 54533251-82be-4824-96c1-47b60b740d00 893dee8e-2bef-41e0-89c6-b55d0929964c " + (enable ? "100" : "5"), 5000, out cb2);
+                        CommandRunner.RunWithExitCode("powercfg", "/setactive SCHEME_CURRENT", 5000, out cb3);
+                        AuditLogger.Log(enable ? "APLICAR" : "REVERTER", id, "CPU Boost=" + (enable ? "Aggressive/100%" : "Padrão"), true);
+                        return ActionResult.Ok(enable ? "Turbo Boost Agressivo + Clock mínimo 100% aplicados!" : "Gerenciamento de clock CPU restaurado ao padrão.");
+
+                    case "disable_fast_startup":
+                        RequireAdminCheck();
+                        ApplyDwordTweak(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", enable, 0, 1);
+                        AuditLogger.Log(enable ? "APLICAR" : "REVERTER", id, "HiberbootEnabled=" + (enable ? "0" : "1"), true);
+                        return ActionResult.Ok(enable ? "Inicialização Rápida (Hiberboot) desativada — boot sempre 100% limpo!" : "Inicialização Rápida reativada.");
+
+                    case "disable_delivery_opt":
+                        RequireAdminCheck();
+                        ApplyDwordTweak(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", enable, 0, 1);
+                        AuditLogger.Log(enable ? "APLICAR" : "REVERTER", id, "DODownloadMode=" + (enable ? "0" : "1"), true);
+                        return ActionResult.Ok(enable ? "Delivery Optimization P2P desativado (zero upload oculto do Windows Update)!" : "Delivery Optimization restaurado.");
+
+                    case "disable_widgets_news":
+                        RequireAdminCheck();
+                        ApplyDwordTweak(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", enable, 0, 1);
+                        ApplyDwordTweak(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", enable, 0, 1);
+                        ApplyDwordTweak(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", enable, 2, 0);
+                        AuditLogger.Log(enable ? "APLICAR" : "REVERTER", id, "Widgets/News=" + (enable ? "OFF" : "ON"), true);
+                        return ActionResult.Ok(enable ? "Widgets e Notícias da barra de tarefas desativados!" : "Widgets e Notícias restaurados.");
 
                     default:
                         return ActionResult.Fail("Otimização não encontrada: " + id);

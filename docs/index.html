@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>gg — Painel Inteligente de Otimização para Windows 10 &amp; 11</title>
-  <meta name="description" content="Painel portátil para Windows 10/11 com visual ggOS, Contador de FPS ETW zero-injeção, Áudio Competitivo Passos Pro, Trava Anti-Reset de Cores, Drivers WHQL e atualização automática." />
+  <meta name="description" content="Painel 100% nativo WPF para Windows 10/11 (zero WebView2/navegador) com visual Configurações do Windows, Otimização 1-Clique, Launchers & Apps, Contador de FPS ETW, Áudio Competitivo Passos Pro e Auto-Update." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%23191919' stroke='%2352525B' stroke-width='2'/%3E%3Ctext x='18' y='24' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-weight='800' font-size='17' fill='%23F4F4F5'%3Egg%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
@@ -210,10 +210,10 @@
     <section class="hero">
       <div class="pill">
         <span class="pill-dot"></span>
-        <span id="heroReleasePill">Última versão: v3.4.1 • Auto-Update via GitHub Releases</span>
+        <span id="heroReleasePill">Última versão: v3.8.1 • 100% Nativo WPF (Zero WebView2)</span>
       </div>
       <h1>Performance competitiva e controle total no Windows 10 &amp; 11.</h1>
-      <p>Executável portátil único em C# (.NET nativo, zero dependências) com visual escuro ggOS, Contador de FPS ETW seguro contra anti-cheats, Áudio Competitivo Passos Pro, Trava Anti-Reset de Cores, Drivers WHQL e atualização automática em 1 clique.</p>
+      <p>Executável portátil único em C# + WPF nativo (DirectX, zero WebView2 e zero navegador) com visual fiel às Configurações do Windows (segue Claro/Escuro e Cor de Destaque ao vivo), Otimização Total em 1 Clique, Launchers &amp; Apps (Steam/Discord/Epic), Contador de FPS ETW e Áudio Competitivo Passos Pro.</p>
       <div class="hero-actions">
         <a class="btn btn-primary btn-lg" id="heroZipBtn" href="https://github.com/SrJeffreyI/gg/releases/latest">Baixar gg_Portable.zip</a>
         <a class="btn btn-secondary btn-lg" id="heroExeBtn" href="https://github.com/SrJeffreyI/gg/releases/latest">Baixar apenas gg.exe</a>
@@ -270,8 +270,8 @@
         </div>
         <div class="card">
           <span class="badge">WHQL + PCI MSI</span>
-          <h3>Drivers &amp; MSI Mode Nativo</h3>
-          <p>Busca e instala drivers oficiais do Catálogo Microsoft WHQL com HardwareID exato (SUBSYS) e atualização em lote, além de controlar PCI MSI Mode e prioridade IRQ direto no painel.</p>
+          <h3>Otimização 1-Clique &amp; Launchers</h3>
+          <p>Modo Performance Total em 1 clique (Seguro e Competitivo Extremo) + aba dedicada para otimizar Steam, Discord (HW Accel OFF), Epic Games, Spotify, Navegadores e PCI MSI Mode.</p>
         </div>
         <div class="card">
           <span class="badge">CENTRAL ggOS</span>
@@ -289,7 +289,7 @@
     <section id="download">
       <div class="release-box">
         <div>
-          <span class="badge badge-ok" id="relTagBadge">Release v3.4.1</span>
+          <span class="badge badge-ok" id="relTagBadge">Release v3.8.1</span>
           <h2 id="relTitle" style="font-size:26px;margin-bottom:6px">gg — Última Versão Oficial</h2>
           <p style="color:var(--muted);font-size:14px" id="relDate">Carregando dados ao vivo da API do GitHub...</p>
           <div class="notes-pre mono" id="relNotes">Consultando notas da versão mais recente em github.com/SrJeffreyI/gg...</div>
@@ -341,7 +341,7 @@
         });
         if (!res.ok) return;
         const rel = await res.json();
-        const tag = rel.tag_name || 'v3.4.1';
+        const tag = rel.tag_name || 'v3.8.1';
         const assets = rel.assets || [];
         const zip = assets.find(a => a.name.toLowerCase() === 'gg_portable.zip');
         const exe = assets.find(a => a.name.toLowerCase() === 'gg.exe');

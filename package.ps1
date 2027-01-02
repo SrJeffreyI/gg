@@ -44,7 +44,8 @@ COMO USAR EM QUALQUER PC (100% PORTATIL):
 1. Extraia este ZIP em qualquer pasta (ou copie apenas o gg.exe).
 2. De um duplo clique direto em "gg.exe" — ele ja solicita e inicia
    automaticamente em Modo Administrador!
-3. Nao precisa instalar Node.js, Python ou qualquer outro programa!
+3. Interface 100% Nativa Windows (WPF / DirectX) — NAO precisa de
+   WebView2, Microsoft Edge, Chrome, Node.js ou qualquer navegador!
 
 RECURSOS INCLUSOS:
 - Visual escuro nativo ggOS (#191919) com animacoes suaves nas abas
@@ -55,12 +56,17 @@ RECURSOS INCLUSOS:
 - Central ggOS completa: Anti-Cheat (Vanguard/PUBG/FACEIT + VBS/HVCI),
   Recursos, WMI Autologgers (ETW), Limpeza de Dispositivos Fantasmas,
   Win32PrioritySeparation, Boot/BCD, Reparos e 16 Ferramentas portateis
-- Drivers & GPU: Atualizacao direta via Catalogo Oficial Microsoft WHQL
-  (com HardwareID exato SUBSYS), Atualizar Tudo e PCI MSI Mode Manager nativo
+- Otimizacao Total em 1 Clique (Modo Seguro e Competitivo Extremo)
+- Launchers & Apps: otimizador dedicado para Steam, Discord (HW Accel OFF,
+  Audio Ducking 80% OFF), Epic Games, Spotify, Navegadores e Modo Foco
+- Otimizacoes avancadas Windows: MPO OFF, PCIe ASPM OFF, CPU Turbo Boost
+  Agressivo, Hiberboot OFF, Delivery Optimization P2P OFF, MMCSS e Nagle
+- Mouse & Teclado: Timer Resolution 0.5ms, Medidor de Jitter do Timer,
+  PCI MSI Mode Manager (GPU/USB/Rede), Raw 1:1, MarkC e Polling Rate (Hz)
 - Monitor & Video: Resolucao/Hz maximo, Digital Vibrance NVIDIA (NVAPI),
-  Gamma/Cores e testes TestUFO / Dead Pixel
-- Mouse & Teclado: Timer Resolution 0.5ms, USB Suspend OFF, Raw 1:1,
-  MarkC, medidor de Polling Rate (Hz) e Auto-ISLC Standby List real
+  Gamma/Cores e testes nativos DirectX de fluidez / Dead Pixel
+- Limpeza & Debloat: Temporarios, Shader Cache GPU (NVIDIA/AMD/DX),
+  Otimizacao SSD (ReTrim), Standby RAM, Startup e Debloater AppX/UWP
 - System Tray (Bandeja do Windows) + Rastreador de Reinicio Pendente +
   Exportar/Importar configuracao (.gg.json) para levar para outro PC
 

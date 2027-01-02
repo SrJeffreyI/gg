@@ -1,4 +1,4 @@
-# gg — Painel Inteligente de Otimização Windows (ggOS Control Panel)
+# gg — Painel Nativo de Otimização Windows & ggOS
 
 [![Versão](https://img.shields.io/github/v/release/SrJeffreyI/gg?style=flat-square&color=22C55E&label=Release)](https://github.com/SrJeffreyI/gg/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/SrJeffreyI/gg/total?style=flat-square&color=52525B&label=Downloads)](https://github.com/SrJeffreyI/gg/releases)
@@ -6,32 +6,28 @@
 
 **Site Oficial & Download:** [https://srjeffreyi.github.io/gg/](https://srjeffreyi.github.io/gg/)
 
-O **gg** é um painel portátil e nativo em C# (.NET Framework 4.x x64, zero dependências externas) desenvolvido para diagnóstico completo de hardware, redução de input lag, otimização segura do Windows 10/11, monitoramento de FPS em tempo real sem injeção de DLL e áudio competitivo.
+O **gg** é um painel **100% nativo em C# + WPF (DirectX)** (`.NET Framework 4.x x64`, executável único portátil, **zero dependência de WebView2, Microsoft Edge, Chrome ou servidor HTTP local**), desenvolvido para diagnóstico completo de hardware, redução de input lag, otimização segura do Windows 10/11 e ggOS, otimização de launchers gamers, monitoramento de FPS sem injeção de DLL e áudio competitivo.
 
 ---
 
-## 📸 Capturas de Tela (`v3.4.1`)
+## 📸 Captura de Tela (`v3.8.1` — Interface Nativa WPF)
 
-| Visão Geral & Telemetria em Tempo Real | Central ggOS (Anti-Cheat, Setup & Suporte) |
-| :---: | :---: |
-| ![Visão Geral](./screenshots/01_visao_geral.png) | ![Central ggOS](./screenshots/02_central_ggos.png) |
-
-| Otimizações do Windows (Controle Granular) | Áudio Competitivo (Equalizer APO + LoudMax64) |
-| :---: | :---: |
-| ![Otimizações do Windows](./screenshots/03_otimizacoes.png) | ![Áudio Competitivo](./screenshots/04_audio_competitivo.png) |
+![Visão Geral — Interface Nativa Configurações do Windows](./screenshots/01_visao_geral.png)
 
 ---
 
-## Principais Recursos
+## Principais Recursos (`v3.8.1`)
 
-- **Atualização Automática via GitHub Releases (Sem Fechar a Janela):** qualquer PC com o `gg` detecta novas versões automaticamente, baixa o pacote, faz troca atômica do executável na mesma porta e recarrega a mesma janela preservando todas as configurações.
-- **Contador de FPS & Performance HUD (ETW Zero-Injeção):** captura FPS real, Frame Time (`ms`), 1% Low, GPU (`%`/`°C` via NVAPI) e CPU (`%`) usando ETW nativo (`DXGI` / `D3D9` / `DWM`) — **100% seguro contra Riot Vanguard, BattlEye e Easy Anti-Cheat**. Atalho global `Ctrl + Shift + F`, 3 layouts, 4 cantos, 6 cores e opacidade ajustável.
-- **Áudio Competitivo (PUBG / Valorant / FPS):** integração com Equalizer APO + `LoudMax64.dll`, 5 perfis instantâneos sem reiniciar o jogo (*Normal*, *Boost*, *Turbo*, *Extremo* e *Passos Pro* com corte de graves antes do limiter e pico cirúrgico de passos em `2–4 kHz`), equalizador customizado, troca automática no Modo Jogo e testador estéreo.
-- **Monitor & Vídeo + Trava Anti-Reset de Cores:** troca exata de resolução/Hz, Digital Vibrance NVIDIA (NVAPI), perfis de cor/gamma e **Trava Anti-Reset** (`GdiIcmGammaRange=256`, desativação do `Calibration Loader` e vigia de LUT a cada 3s + Alt+Tab/Wake/Hz).
-- **Drivers & GPU (WHQL + PCI MSI Mode):** busca e instalação direta pelo Catálogo Oficial Microsoft WHQL (com `FullHardwareId` / `SUBSYS` e atualização em lote), além de Gerenciador nativo de PCI MSI Mode para GPU, Ethernet, Áudio HD e USB xHCI.
-- **Central ggOS:** controles de Anti-Cheat (VBS/HVCI, DEP/NX, Mitigações Valorant/PUBG/FACEIT, UAC), Recursos do Windows, `Win32PrioritySeparation`, Boot/BCD, WMI Autologgers (ETW), Limpeza de Dispositivos Fantasmas e lançador de ferramentas portáteis.
-- **Configurações, 6 Temas & Bandeja do Windows:** 6 temas (*ggOS Escuro Fosco*, *Preto OLED Puro*, *Cyber Azul*, *Crimson Esport*, *Emerald Tactical* e *Claro Minimalista*), início minimizado na bandeja com o Windows, animações, modo compacto e exportação/importação `.gg.json`.
-- **Suporte, Auto-Diagnóstico & Log de Erros:** captura automática de erros de backend/frontend em `data/error_log.json`, auto-diagnóstico de 8 pontos e exportação de relatório `.txt` em 1 clique.
+- **Interface 100% Nativa Windows (WPF / DirectX — Zero WebView2):** abre instantaneamente em qualquer Windows 10/11 ou **ggOS recém-instalado**, sem precisar de Edge, WebView2, Chrome, Brave ou porta local aberta.
+- **Visual Fiel às Configurações do Windows + Sincronização em Tempo Real:** segue automaticamente o modo **Claro/Escuro** e a **Cor de Destaque** configurada em *Personalização → Cores* do Windows (com atualização instantânea ao vivo), além dos temas *Windows Escuro*, *Windows Claro*, *ggOS Escuro Fosco* e *Preto OLED Puro*.
+- **Otimização Total em 1 Clique (Modo Seguro e Competitivo Extremo):** aplica em sequência com barra de progresso e comparativo de Score antes/depois: Otimizações Windows (MPO OFF, PCIe ASPM OFF, Turbo Boost CPU, Hiberboot OFF, Delivery Optimization P2P OFF, MMCSS, Nagle, Widgets OFF), Pack Zero Input Lag + Timer 0.5 ms, Serviços, Placa de Rede, Launchers/Apps e Limpeza de Temporários/RAM.
+- **Launchers & Apps Gamers:** otimizador dedicado para **Steam** (GPU WebViews OFF + cache), **Discord** (Aceleração de Hardware OFF + Audio Ducking 80% OFF + GPUCache), **Epic Games** (WebCache + auto-start), **Spotify**, **Navegadores (Chrome/Brave/Edge Background OFF)** e **Modo Foco** (fecha launchers ociosos + libera RAM).
+- **Mouse, Teclado & Input Lag:** Timer Resolution 0.5 ms, Medidor de Jitter do Timer (`Sleep(1)`), **PCI MSI Mode Manager** (com 1-clique para GPU/USB/Rede), Mira Raw 1:1, MarkC, **Medidor Nativo de Polling Rate (Hz)** e **Teste de Tempo de Reação (ms)**.
+- **Contador de FPS & Performance HUD (ETW Zero-Injeção):** captura FPS real, Frame Time (`ms`), 1% Low, GPU (`%`/`°C` via NVAPI) e CPU (`%`) usando ETW nativo — **100% seguro contra Riot Vanguard, BattlEye e Easy Anti-Cheat** (`Ctrl + Shift + F`).
+- **Áudio Competitivo (PUBG / Valorant / FPS):** integração com Equalizer APO + `LoudMax64.dll`, 5 perfis instantâneos (*Normal*, *Boost*, *Turbo*, *Extremo* e *Passos Pro* 2–4 kHz), bloqueio de redução de 80% em chamadas (Discord/TS) e sintetizador estéreo nativo de passos.
+- **Monitor & Vídeo + Trava Anti-Reset de Cores:** resolução/Hz máximo, Digital Vibrance NVIDIA (NVAPI), Gamma LUT, **Teste Nativo DirectX de Fluidez/Hz** e **Teste Dead Pixel em tela cheia**.
+- **Rede & DNS + Limpeza & Debloat:** Benchmark de DNS ao vivo, **Ping para Servidores de Jogos BR**, limpeza de temporários, **Shader Cache GPU (NVIDIA/AMD/DX)**, **Otimizar SSD (ReTrim C:)**, Startup com busca e Debloater AppX/UWP.
+- **Central ggOS 22H2 PT-BR:** Preset Anti-Cheat 1-Clique (Valorant/PUBG/FACEIT + VBS/HVCI + DEP/NX), Recursos, `Win32PrioritySeparation`, Boot/BCD, WMI Autologgers (ETW), Reparos, Ferramentas Portáteis com busca e **Auto-Update via GitHub Releases**.
 
 ---
 
@@ -39,13 +35,13 @@ O **gg** é um painel portátil e nativo em C# (.NET Framework 4.x x64, zero dep
 
 1. Baixe o **`gg_Portable.zip`** na [página oficial](https://srjeffreyi.github.io/gg/) ou na aba [Releases](https://github.com/SrJeffreyI/gg/releases/latest).
 2. Extraia em uma pasta (ex.: `C:\gg\`) e dê um duplo clique em **`gg.exe`**.
-3. Não precisa instalar Python, Node.js ou runtimes adicionais — funciona em qualquer **Windows 10 ou Windows 11 (64 bits)**.
+3. **Zero dependências:** não precisa de WebView2, navegador, Python, Node.js ou qualquer runtime extra — funciona em qualquer **Windows 10 ou Windows 11 (64 bits)**.
 
 ---
 
 ## Como Compilar do Código-Fonte
 
-Requisitos: apenas Windows 10/11 (usa o compilador nativo `.NET Framework 4.x csc.exe` já presente no sistema).
+Requisitos: apenas Windows 10/11 (usa o compilador nativo `.NET Framework 4.x csc.exe` + assemblies WPF já presentes no sistema).
 
 ```powershell
 # Compilar apenas gg.exe
@@ -57,6 +53,6 @@ powershell -ExecutionPolicy Bypass -File .\package.ps1
 
 ## Segurança e Transparência
 
-- Todo ajuste de registro, serviço ou plano de energia grava o valor original em `data/backup_state.json` com reversão em 1 clique na aba **Segurança & Backup**.
-- A interface web local escuta exclusivamente em `127.0.0.1` com validação estrita de `Host`/`Origin` e token de sessão CSRF (`X-Velox-Token`).
+- Todo ajuste de registro, serviço ou plano de energia grava o valor original em `data/backup_state.json` com reversão em 1 clique.
+- Aplicativo 100% nativo em processo único (não abre nenhuma porta TCP local nem servidor HTTP).
 - `LoudMax64.dll` é distribuído separadamente em `assets\LoudMax64.dll` dentro do `gg_Portable.zip` (nunca embutido no `.exe`).
